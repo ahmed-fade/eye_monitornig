@@ -1,0 +1,27 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "eye-monitoring-63ebb",
+          "appId": "1:141184710570:android:7e5a802d87a986aaaf9dd3",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "eye-monitoring-63ebb",
+          "configurations": {
+            "android": "1:141184710570:android:7e5a802d87a986aaaf9dd3"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}
