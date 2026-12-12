@@ -6,6 +6,8 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_logo.dart';
 import 'auth_provider.dart';
 
 class ProfileSetupPage extends StatefulWidget {
@@ -156,189 +158,200 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
               padding: const EdgeInsets.all(AppSpacing.xxl),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildBrandHeader(theme),
-                    const SizedBox(height: AppSpacing.xxxl),
-                    _buildStepBadge(),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      'Complete your profile',
-                      style: AppTypography.heading1(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Tell us a little about yourself so we can personalize '
-                      'your monitoring experience.',
-                      style: AppTypography.body(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.card),
-                        border: Border.all(color: theme.colorScheme.outline),
-                        boxShadow: AppShadows.soft,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (errorMessage != null) ...[
-                            _buildErrorBanner(errorMessage),
-                            const SizedBox(height: AppSpacing.lg),
-                          ],
-                          TextFormField(
-                            controller: _nameController,
-                            textCapitalization: TextCapitalization.words,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Full name',
-                              hintText: 'Enter your full name',
-                              prefixIcon: Icon(Icons.person_outline),
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Please enter your name.';
-                              }
-                              if (value.trim().length < 2) {
-                                return 'Please enter a valid name.';
-                              }
-                              return null;
-                            },
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 560,
+                    minHeight: (constraints.maxHeight - (AppSpacing.xxl * 2))
+                        .clamp(0.0, double.infinity),
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildBrandHeader(theme),
+                        const SizedBox(height: AppSpacing.xxxl),
+                        _buildStepBadge(),
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          'Complete your profile',
+                          style: AppTypography.heading1(
+                            color: theme.colorScheme.onSurface,
                           ),
-                          const SizedBox(height: AppSpacing.lg),
-                          TextFormField(
-                            controller: _ageController,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.next,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: const InputDecoration(
-                              labelText: 'Age',
-                              hintText: 'Enter your age in years',
-                              prefixIcon: Icon(Icons.cake_outlined),
-                              suffixText: 'years',
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Please enter your age.';
-                              }
-                              final age = int.tryParse(value.trim());
-                              if (age == null || age < 1 || age > 120) {
-                                return 'Please enter an age between 1 and 120.';
-                              }
-                              return null;
-                            },
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'Tell us a little about yourself so we can personalize '
+                          'your monitoring experience.',
+                          style: AppTypography.body(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(height: AppSpacing.lg),
-                          DropdownButtonFormField<String>(
-                            initialValue: _selectedCountry,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Country',
-                              prefixIcon: Icon(Icons.public),
-                            ),
-                            hint: const Text('Select your country'),
-                            menuMaxHeight: 320,
-                            items: _countries
-                                .map(
-                                  (country) => DropdownMenuItem(
-                                    value: country,
-                                    child: Text(country),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedCountry = value;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please select your country.';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          TextFormField(
-                            controller: _medicalConditionsController,
-                            textCapitalization: TextCapitalization.sentences,
-                            textInputAction: TextInputAction.done,
-                            maxLines: 2,
-                            decoration: const InputDecoration(
-                              labelText:
-                                  'Do you have any medical conditions or diseases?',
-                              hintText: 'Optional, e.g. dry eye or astigmatism',
-                              prefixIcon: Icon(Icons.health_and_safety_outlined),
-                              alignLabelWithHint: true,
-                            ),
-                            onFieldSubmitted: (_) => _handleSave(),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        AppCard(
+                          padding: const EdgeInsets.all(AppSpacing.xl),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Icon(
-                                Icons.lock_outline,
-                                size: 16,
-                                color: theme.colorScheme.onSurfaceVariant,
+                              if (errorMessage != null) ...[
+                                _buildErrorBanner(errorMessage),
+                                const SizedBox(height: AppSpacing.lg),
+                              ],
+                              TextFormField(
+                                controller: _nameController,
+                                textCapitalization: TextCapitalization.words,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Full name',
+                                  hintText: 'Enter your full name',
+                                  prefixIcon: Icon(Icons.person_outline),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.trim().isEmpty) {
+                                    return 'Please enter your name.';
+                                  }
+                                  if (value.trim().length < 2) {
+                                    return 'Please enter a valid name.';
+                                  }
+                                  return null;
+                                },
                               ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  'Your information is private and only used '
-                                  'to personalize your experience.',
-                                  style: AppTypography.caption(
+                              const SizedBox(height: AppSpacing.lg),
+                              TextFormField(
+                                controller: _ageController,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                decoration: const InputDecoration(
+                                  labelText: 'Age',
+                                  hintText: 'Enter your age in years',
+                                  prefixIcon: Icon(Icons.cake_outlined),
+                                  suffixText: 'years',
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.trim().isEmpty) {
+                                    return 'Please enter your age.';
+                                  }
+                                  final age = int.tryParse(value.trim());
+                                  if (age == null || age < 1 || age > 120) {
+                                    return 'Please enter an age between 1 and 120.';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                              DropdownButtonFormField<String>(
+                                initialValue: _selectedCountry,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Country',
+                                  prefixIcon: Icon(Icons.public),
+                                ),
+                                hint: const Text('Select your country'),
+                                menuMaxHeight: 320,
+                                items: _countries
+                                    .map(
+                                      (country) => DropdownMenuItem(
+                                        value: country,
+                                        child: Text(country),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _selectedCountry = value;
+                                  });
+                                },
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please select your country.';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                              Text(
+                                'Do you have any medical conditions or diseases?',
+                                style: AppTypography.label(
+                                  color: theme.colorScheme.onSurface,
+                                ).copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Optional. This helps personalize your experience.',
+                                style: AppTypography.caption(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              TextFormField(
+                                controller: _medicalConditionsController,
+                                textCapitalization: TextCapitalization.sentences,
+                                textInputAction: TextInputAction.done,
+                                maxLines: 3,
+                                minLines: 2,
+                                decoration: const InputDecoration(
+                                  hintText: 'e.g. dry eye or astigmatism',
+                                  prefixIcon: Icon(Icons.health_and_safety_outlined),
+                                  alignLabelWithHint: true,
+                                ),
+                                onFieldSubmitted: (_) => _handleSave(),
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.lock_outline,
+                                    size: 16,
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
-                                ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      'Your information is private and only used '
+                                      'to personalize your experience.',
+                                      style: AppTypography.caption(
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    SizedBox(
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed: authProvider.isLoading ? null : _handleSave,
-                        icon: authProvider.isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.arrow_forward, size: 20),
-                        label: Text(
-                          authProvider.isLoading ? 'Saving...' : 'Next & Save',
-                          style: const TextStyle(fontSize: 16),
                         ),
-                      ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        ElevatedButton.icon(
+                          onPressed: authProvider.isLoading ? null : _handleSave,
+                          icon: authProvider.isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.arrow_forward, size: 20),
+                          label: Text(
+                            authProvider.isLoading ? 'Saving...' : 'Next & Save',
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -347,23 +360,15 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   Widget _buildBrandHeader(ThemeData theme) {
     return Row(
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: AppColors.primary0,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.remove_red_eye,
-            color: AppColors.primary300,
-            size: 22,
-          ),
-        ),
+        const AppLogo.mark(size: 44),
         const SizedBox(width: AppSpacing.md),
-        Text(
-          'Eye Monitoring',
-          style: AppTypography.heading3(color: theme.colorScheme.onSurface),
+        Expanded(
+          child: Text(
+            'Eye Monitoring',
+            style: AppTypography.heading3(color: theme.colorScheme.onSurface),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );

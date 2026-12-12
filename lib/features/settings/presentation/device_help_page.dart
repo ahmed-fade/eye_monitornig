@@ -10,12 +10,15 @@ class DeviceHelpPage extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Device Connection Help')),
-      body: ListView(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           Text(
             'How to connect your ESP32 EOG device',
-            style: AppTypography.heading2(color: theme.colorScheme.onSurface),
+            style: AppTypography.heading3(color: theme.colorScheme.onSurface),
           ),
           const SizedBox(height: AppSpacing.lg),
           _StepCard(
@@ -69,6 +72,8 @@ class DeviceHelpPage extends StatelessWidget {
             ),
           ),
         ],
+          ),
+        ),
       ),
     );
   }
@@ -119,7 +124,8 @@ class _StepCard extends StatelessWidget {
                   Text(
                     title,
                     style:
-                        AppTypography.heading3(color: theme.colorScheme.onSurface),
+                        AppTypography.bodyLarge(color: theme.colorScheme.onSurface)
+                            .copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(

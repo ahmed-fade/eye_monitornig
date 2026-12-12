@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_message.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/adaptive_header_row.dart';
 import '../domain/ble_device.dart';
 import 'ble_provider.dart';
 
@@ -131,42 +132,49 @@ class _ConnectionStatusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
+          AdaptiveHeaderRow(
+            title: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                  ),
+                  child: Icon(icon, color: AppColors.primary300, size: 22),
                 ),
-                child: Icon(icon, color: AppColors.primary300, size: 22),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      connected?.displayName ?? 'No device connected',
-                      style: AppTypography.bodyLarge(
-                        color: theme.colorScheme.onSurface,
-                      ).copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      connected != null
-                          ? 'ID: ${connected.id}'
-                          : 'Scan for your EOG glasses to get started.',
-                      style: AppTypography.body(
-                        color: theme.colorScheme.onSurfaceVariant,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        connected?.displayName ?? 'No device connected',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodyLarge(
+                          color: theme.colorScheme.onSurface,
+                        ).copyWith(fontWeight: FontWeight.w600),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        connected != null
+                            ? 'ID: ${connected.id}'
+                            : 'Scan for your EOG glasses to get started.',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              StatusBadge(label: badgeLabel, type: badgeType),
-            ],
+              ],
+            ),
+            trailing: StatusBadge(label: badgeLabel, type: badgeType),
           ),
           if (isConnecting) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -174,24 +182,33 @@ class _ConnectionStatusCard extends StatelessWidget {
           ],
           if (isConnected) ...[
             const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: provider.disconnect,
-                    icon: const Icon(Icons.link_off, size: 18),
-                    label: const Text('Disconnect'),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: provider.reconnect,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('Reconnect'),
-                  ),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final narrow = constraints.maxWidth < 360;
+                final disconnect = OutlinedButton.icon(
+                  onPressed: provider.disconnect,
+                  icon: const Icon(Icons.link_off, size: 18),
+                  label: const Text('Disconnect'),
+                );
+                final reconnect = ElevatedButton.icon(
+                  onPressed: provider.reconnect,
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Reconnect'),
+                );
+                if (narrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [disconnect, const SizedBox(height: AppSpacing.sm), reconnect],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: disconnect),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: reconnect),
+                  ],
+                );
+              },
             ),
           ],
         ],
@@ -325,58 +342,83 @@ class _DeviceTile extends StatelessWidget {
           width: isConnected ? 2 : 1,
         ),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: isConnected ? AppColors.primary0 : AppColors.secondary0,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isConnected ? Icons.bluetooth_connected : Icons.bluetooth,
-              color:
-                  isConnected ? AppColors.primary300 : AppColors.secondary100,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  device.displayName,
-                  style: AppTypography.bodyLarge(
-                    color: theme.colorScheme.onSurface,
-                  ).copyWith(fontWeight: FontWeight.w600),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 420;
+          final info = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isConnected ? AppColors.primary0 : AppColors.secondary0,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  [
-                    device.id,
-                    if (device.rssi != null) '${device.rssi} dBm',
-                  ].join(' · '),
-                  style: AppTypography.caption(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                child: Icon(
+                  isConnected ? Icons.bluetooth_connected : Icons.bluetooth,
+                  color:
+                      isConnected ? AppColors.primary300 : AppColors.secondary100,
+                  size: 20,
                 ),
-              ],
-            ),
-          ),
-          if (isConnected)
-            const StatusBadge(label: 'Connected', type: StatusType.connected)
-          else
-            ElevatedButton(
-              onPressed: isBusy ? null : onConnect,
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               ),
-              child: const Text('Connect'),
-            ),
-        ],
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      device.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyLarge(
+                        color: theme.colorScheme.onSurface,
+                      ).copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      [
+                        device.id,
+                        if (device.rssi != null) '${device.rssi} dBm',
+                      ].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+          final action = isConnected
+              ? const StatusBadge(label: 'Connected', type: StatusType.connected)
+              : SizedBox(
+                  width: narrow ? double.infinity : null,
+                  child: ElevatedButton(
+                    onPressed: isBusy ? null : onConnect,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                    child: const Text('Connect'),
+                  ),
+                );
+          if (narrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [info, const SizedBox(height: AppSpacing.md), action],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: info),
+              const SizedBox(width: AppSpacing.md),
+              action,
+            ],
+          );
+        },
       ),
     );
   }
@@ -400,22 +442,23 @@ class _BleHelpCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline, color: AppColors.primary300),
+              const Icon(Icons.info_outline, color: AppColors.primary300, size: 20),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                'Connection tips',
-                style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface)
-                    .copyWith(fontWeight: FontWeight.w600),
+              Expanded(
+                child: Text(
+                  'Connection tips',
+                  style: AppTypography.bodyLarge(color: AppColors.secondary300)
+                      .copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           Text(
-            '• Power on the ESP32 EOG glasses and keep them nearby.\n'
-            '• Enable Bluetooth and location (required for scanning on Android).\n'
-            '• If the device does not appear, stop and scan again.\n'
-            '• Mock devices may appear in development builds for testing.',
-            style: AppTypography.body(color: AppColors.grey800),
+            '• Keep your EOG glasses powered on and nearby.\n'
+            '• Bluetooth and Location (Android) must be enabled.\n'
+            '• If connection fails, toggle Bluetooth and scan again.',
+            style: AppTypography.body(color: theme.colorScheme.onSurface),
           ),
         ],
       ),

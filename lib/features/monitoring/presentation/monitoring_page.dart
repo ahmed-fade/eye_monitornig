@@ -8,6 +8,8 @@ import '../../../models/session.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/error_message.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/adaptive_header_row.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../authentication/presentation/auth_provider.dart';
 import '../../device/domain/ble_device.dart';
 import '../../device/presentation/ble_provider.dart';
@@ -80,46 +82,56 @@ class _NotConnectedState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final connecting = connectionState == BleDeviceConnectionState.connecting;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              connecting ? Icons.bluetooth_searching : Icons.bluetooth_disabled,
-              size: 64,
-              color: AppColors.secondary50,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              connecting ? 'Connecting to device…' : 'No device connected',
-              style: AppTypography.heading3(
-                color: Theme.of(context).colorScheme.onSurface,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: (constraints.maxHeight - (AppSpacing.xxl * 2)).clamp(0.0, double.infinity)),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      connecting ? Icons.bluetooth_searching : Icons.bluetooth_disabled,
+                      size: 64,
+                      color: AppColors.secondary50,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      connecting ? 'Connecting to device…' : 'No device connected',
+                      style: AppTypography.heading3(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      connecting
+                          ? 'Live EOG data will appear once the connection is established.'
+                          : 'Connect your EOG glasses from the Device tab to start live monitoring.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (connecting) ...[
+                      const SizedBox(height: AppSpacing.xl),
+                      const SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              connecting
-                  ? 'Live EOG data will appear once the connection is established.'
-                  : 'Connect your EOG glasses from the Device tab to start live monitoring.',
-              textAlign: TextAlign.center,
-              style: AppTypography.body(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (connecting) ...[
-              const SizedBox(height: AppSpacing.xl),
-              const SizedBox(
-                width: 32,
-                height: 32,
-                child: CircularProgressIndicator(strokeWidth: 3),
-              ),
-            ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -138,39 +150,33 @@ class _StatusRow extends StatelessWidget {
             ? (StatusType.warning, 'Signal lost')
             : (StatusType.connected, 'Streaming');
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  device?.displayName ?? 'Connected device',
-                  style: AppTypography.bodyLarge(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ).copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  monitor.hasData
-                      ? 'Receiving EOG samples'
-                      : 'Connected — awaiting sensor packets',
-                  style: AppTypography.body(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+      showShadow: false,
+      child: AdaptiveHeaderRow(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              device?.displayName ?? 'Connected device',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.bodyLarge(
+                color: Theme.of(context).colorScheme.onSurface,
+              ).copyWith(fontWeight: FontWeight.w600),
             ),
-          ),
-          StatusBadge(label: dataBadge.$2, type: dataBadge.$1),
-        ],
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              monitor.hasData
+                  ? 'Receiving EOG samples'
+                  : 'Connected — awaiting sensor packets',
+              style: AppTypography.body(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        trailing: StatusBadge(label: dataBadge.$2, type: dataBadge.$1),
       ),
     );
   }
@@ -185,43 +191,34 @@ class _WaveformCard extends StatelessWidget {
     final theme = Theme.of(context);
     final values = monitor.waveformValues;
 
-    return Container(
+    final chartHeight = (MediaQuery.sizeOf(context).height * 0.28).clamp(160.0, 320.0);
+    return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: theme.colorScheme.outline),
-        boxShadow: AppShadows.soft,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'EOG Signal',
-                  style: AppTypography.heading3(color: theme.colorScheme.onSurface),
-                ),
+          AdaptiveHeaderRow(
+            title: Text(
+              'EOG Signal',
+              style: AppTypography.heading3(color: theme.colorScheme.onSurface),
+            ),
+            trailing: Text(
+              monitor.sampleRateHz > 0
+                  ? '~${monitor.sampleRateHz.toStringAsFixed(0)} Hz'
+                  : '-- Hz',
+              style: AppTypography.caption(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              Text(
-                monitor.sampleRateHz > 0
-                    ? '~${monitor.sampleRateHz.toStringAsFixed(0)} Hz'
-                    : '-- Hz',
-                style: AppTypography.caption(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Normalized amplitude (0–1)',
-            style: AppTypography.caption(color: AppColors.secondary50),
+            style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
-            height: 220,
+            height: chartHeight,
             child: values.length < 2
                 ? _MissingDataPlaceholder(isMissing: monitor.isMissingData)
                 : _EogChart(values: values),
@@ -246,11 +243,12 @@ class _MissingDataPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.grey50,
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
+        border: Border.all(color: theme.colorScheme.outline),
       ),
       child: Center(
         child: Column(
@@ -258,18 +256,20 @@ class _MissingDataPlaceholder extends StatelessWidget {
           children: [
             Icon(
               isMissing ? Icons.signal_cellular_connected_no_internet_4_bar : Icons.show_chart,
-              color: AppColors.secondary50,
+              color: theme.colorScheme.onSurfaceVariant,
               size: 32,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               isMissing ? 'Signal lost — waiting for data…' : 'Waiting for samples…',
-              style: AppTypography.body(color: AppColors.grey600),
+              style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Waveform will appear when packets arrive',
-              style: AppTypography.caption(color: AppColors.secondary50),
+              style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -301,8 +301,8 @@ class _EogChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           horizontalInterval: 0.25,
-          getDrawingHorizontalLine: (value) => const FlLine(
-            color: AppColors.grey100,
+          getDrawingHorizontalLine: (value) => FlLine(
+            color: Theme.of(context).colorScheme.outlineVariant,
             strokeWidth: 1,
           ),
         ),
@@ -316,7 +316,7 @@ class _EogChart extends StatelessWidget {
               interval: 0.5,
               getTitlesWidget: (value, meta) => Text(
                 value.toStringAsFixed(1),
-                style: AppTypography.caption(color: AppColors.secondary50),
+                style: AppTypography.caption(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           ),
@@ -324,7 +324,7 @@ class _EogChart extends StatelessWidget {
         ),
         borderData: FlBorderData(
           show: true,
-          border: Border.all(color: AppColors.grey200),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
         ),
         lineTouchData: const LineTouchData(enabled: false),
         lineBarsData: [
@@ -355,30 +355,43 @@ class _MetricsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final light = monitor.latestLight;
-    return Row(
-      children: [
-        Expanded(
-          child: _MetricCard(
-            icon: Icons.wb_sunny_outlined,
-            label: 'Ambient light',
-            value: light != null ? '${light.lux.toStringAsFixed(1)} lx' : '-- lx',
-            subtitle: light != null ? 'VEML7700 reading' : 'No reading yet',
-            accent: AppColors.warningText,
-            accentBg: AppColors.warningBg,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: _MetricCard(
-            icon: Icons.battery_std_outlined,
-            label: 'Battery',
-            value: monitor.latestBattery != null ? '${monitor.latestBattery}%' : '--',
-            subtitle: monitor.latestBattery != null ? 'Device level' : 'Unavailable',
-            accent: AppColors.infoText,
-            accentBg: AppColors.infoBg,
-          ),
-        ),
-      ],
+    final cards = [
+      _MetricCard(
+        icon: Icons.wb_sunny_outlined,
+        label: 'Ambient light',
+        value: light != null ? '${light.lux.toStringAsFixed(1)} lx' : '-- lx',
+        subtitle: light != null ? 'VEML7700 reading' : 'No reading yet',
+        accent: AppColors.warningText,
+        accentBg: AppColors.warningBg,
+      ),
+      _MetricCard(
+        icon: Icons.battery_std_outlined,
+        label: 'Battery',
+        value: monitor.latestBattery != null ? '${monitor.latestBattery}%' : '--',
+        subtitle: monitor.latestBattery != null ? 'Device level' : 'Unavailable',
+        accent: AppColors.infoText,
+        accentBg: AppColors.infoBg,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 360) {
+          return Column(
+            children: [
+              cards[0],
+              const SizedBox(height: AppSpacing.md),
+              cards[1],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: cards[0]),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: cards[1]),
+          ],
+        );
+      },
     );
   }
 }
@@ -469,26 +482,18 @@ class _QualityCard extends StatelessWidget {
         ),
     };
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
+      showShadow: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Signal quality',
-                  style: AppTypography.heading3(color: theme.colorScheme.onSurface),
-                ),
-              ),
-              StatusBadge(label: label, type: type),
-            ],
+          AdaptiveHeaderRow(
+            title: Text(
+              'Signal quality',
+              style: AppTypography.heading3(color: theme.colorScheme.onSurface),
+            ),
+            trailing: StatusBadge(label: label, type: type),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -521,16 +526,17 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.grey50,
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.grey200),
+        border: Border.all(color: theme.colorScheme.outline),
       ),
       child: Text(
         '$label: $value',
-        style: AppTypography.caption(color: AppColors.grey800)
+        style: AppTypography.caption(color: theme.colorScheme.onSurface)
             .copyWith(fontWeight: FontWeight.w600),
       ),
     );
@@ -568,29 +574,19 @@ class _SessionCard extends StatelessWidget {
       };
     }();
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: theme.colorScheme.outline),
-        boxShadow: AppShadows.soft,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Monitoring session',
-                  style: AppTypography.heading3(
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
+          AdaptiveHeaderRow(
+            title: Text(
+              'Monitoring session',
+              style: AppTypography.heading3(
+                color: theme.colorScheme.onSurface,
               ),
-              StatusBadge(label: badgeLabel, type: badgeType),
-            ],
+            ),
+            trailing: StatusBadge(label: badgeLabel, type: badgeType),
           ),
           const SizedBox(height: AppSpacing.md),
           Row(

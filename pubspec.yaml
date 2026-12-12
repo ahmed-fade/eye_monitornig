@@ -47,6 +47,7 @@ dependencies:
   package_info_plus: ^8.0.0
   connectivity_plus: ^6.1.0
   flutter_local_notifications: ^19.0.0
+  art_sweetalert_new: ^1.0.2
 
 dev_dependencies:
   flutter_test:

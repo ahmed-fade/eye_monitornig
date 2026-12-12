@@ -7,6 +7,7 @@ enum AuthStatus {
   unknown,
   authenticated,
   unauthenticated,
+  emailNotVerified,
   loading,
 }
 
@@ -28,7 +29,11 @@ class AuthProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
+  bool get isEmailVerified =>
+      _status == AuthStatus.authenticated ||
+      (_authRepository.currentUser?.emailVerified ?? false);
   bool get isProfileComplete => _user?.profileCompleted ?? false;
+  String? get pendingEmail => _authRepository.currentUser?.email ?? _user?.email;
 
   Stream<User?> get authStateChanges => _authRepository.authStateChanges;
 
@@ -64,6 +69,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> _loadUserProfile(String uid) async {
     try {
       _setLoading(true);
+      final verified = await _authRepository.reloadEmailVerified();
       final remoteProfile = await _authRepository.getUserProfile(uid);
       final resolvedProfile =
           remoteProfile ?? _authUserFallback(uid: uid) ?? _user;
@@ -76,13 +82,14 @@ class AuthProvider extends ChangeNotifier {
       }
 
       _user = resolvedProfile;
-      _status = AuthStatus.authenticated;
+      _status = verified ? AuthStatus.authenticated : AuthStatus.emailNotVerified;
       _setLoading(false);
     } catch (e) {
       if (_user == null) {
         _user = _authUserFallback(uid: uid);
-        _status = AuthStatus.authenticated;
       }
+      final isVerified = _authRepository.currentUser?.emailVerified ?? false;
+      _status = isVerified ? AuthStatus.authenticated : AuthStatus.emailNotVerified;
       _setLoading(false);
     }
   }
@@ -104,7 +111,7 @@ class AuthProvider extends ChangeNotifier {
       );
 
       _user = userModel;
-      _status = AuthStatus.authenticated;
+      _status = AuthStatus.emailNotVerified;
       _setLoading(false);
       return true;
     } on AuthException catch (e) {
@@ -134,10 +141,14 @@ class AuthProvider extends ChangeNotifier {
         password: password,
       );
 
+      final verified = await _authRepository.reloadEmailVerified();
       _user = userModel;
-      _status = AuthStatus.authenticated;
+      _status = verified ? AuthStatus.authenticated : AuthStatus.emailNotVerified;
+      if (!verified) {
+        _setError('Please verify your email address. We sent a link to ${userModel.email}.');
+      }
       _setLoading(false);
-      return true;
+      return verified;
     } on AuthException catch (e) {
       _setError(e.message);
       _setLoading(false);
@@ -236,6 +247,53 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (e) {
       _setError('Password reset failed. Please try again.');
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<bool> sendVerificationEmail() async {
+    try {
+      _setLoading(true);
+      _clearError();
+      await _authRepository.sendEmailVerification();
+      _setLoading(false);
+      return true;
+    } on AuthException catch (e) {
+      _setError(e.message);
+      _setLoading(false);
+      return false;
+    } catch (_) {
+      _setError('Could not send verification email. Please try again.');
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<bool> refreshEmailVerification() async {
+    try {
+      _setLoading(true);
+      _clearError();
+      final verified = await _authRepository.reloadEmailVerified();
+      if (verified) {
+        final uid = _authRepository.currentUser?.uid;
+        if (uid != null) {
+          final remoteProfile = await _authRepository.getUserProfile(uid);
+          _user = remoteProfile ?? _authUserFallback(uid: uid) ?? _user;
+        }
+        _status = AuthStatus.authenticated;
+        _setLoading(false);
+        return true;
+      }
+      _setError('Email not verified yet. Check your inbox and spam folder.');
+      _setLoading(false);
+      return false;
+    } on AuthException catch (e) {
+      _setError(e.message);
+      _setLoading(false);
+      return false;
+    } catch (_) {
+      _setError('Could not check verification status. Please try again.');
       _setLoading(false);
       return false;
     }

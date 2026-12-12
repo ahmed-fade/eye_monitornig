@@ -65,20 +65,22 @@ Note: Hex values below were extracted visually from the reference screenshots. B
 
 ## 2. Typography
 
-Font family: **Manrope** (Google Fonts). Fallback: `system-ui, sans-serif`.
+Font family: **Plus Jakarta Sans** (Google Fonts). Fallback: `system-ui, sans-serif`.
 
 Weights: Regular 400, Medium 500, SemiBold 600, Bold 700.
 
 | Style | Size / Line height | Weight |
 |-------|-------------------|--------|
-| Heading 1 | 32 / 40 | Bold |
-| Heading 2 | 24 / 32 | SemiBold |
-| Heading 3 | 20 / 28 | SemiBold |
+| Heading 1 | 28 / 36 | Bold |
+| Heading 2 | 22 / 30 | SemiBold |
+| Heading 3 | 19 / 27 | SemiBold |
 | Body Large | 16 / 24 | Medium |
-| Body | 14 / 20 | Regular |
-| Caption | 12 / 16 | Regular |
+| Body | 15 / 22 | Regular |
+| Caption | 13 / 18 | Regular |
 
 Headings use grey-900 (light mode) or white (dark mode). Body text uses grey-800 / grey-600.
+
+Headers must be clearly larger than body text, but avoid oversized text centred in the middle of a screen (use Heading 2 for centred page headers).
 
 ## 3. Spacing, Radius, Borders
 
@@ -110,7 +112,7 @@ All buttons are pill-shaped: `border-radius: 9999px` (fully rounded ends, like a
 - **Height**: 48px (large/default), 40px (medium), 32px (small).
 - **Horizontal padding**: 24px (large), 16px (medium), 12px (small).
 - **Icon-only buttons** (e.g. the green "+" add button, cart, notifications): perfect circle, 40-44px.
-- **Text**: Manrope SemiBold, 14-16px, centered.
+- **Text**: Plus Jakarta Sans SemiBold, 14-16px, centered.
 - **Icon + label gap**: 8px.
 
 ### 4.2 Variants and states

@@ -7,9 +7,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/config/app_config.dart';
 import '../../../models/prediction.dart';
 import '../../../shared/utils/formatters.dart';
-import '../../../shared/widgets/error_message.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/adaptive_header_row.dart';
+import '../../../shared/widgets/app_alert.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/label_value_row.dart';
 import 'prediction_provider.dart';
 
 class PredictionPage extends StatelessWidget {
@@ -37,93 +40,91 @@ class PredictionPage extends StatelessWidget {
       ),
       body: Consumer<PredictionProvider>(
         builder: (context, provider, _) {
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.screenPadding),
-            children: [
-              const _DisclaimerCard(),
-              const SizedBox(height: AppSpacing.lg),
-              _AnalyzeCard(provider: provider),
-              const SizedBox(height: AppSpacing.lg),
-              _EogSignalCard(values: provider.eogSignal),
-              const SizedBox(height: AppSpacing.lg),
-              _ServerDashboardCard(provider: provider),
-              const SizedBox(height: AppSpacing.lg),
-              _ServerToolsCard(provider: provider),
-              const SizedBox(height: AppSpacing.lg),
-              if (provider.isLoading) ...[
-                const _LoadingCard(),
+          return _ErrorAlertHost(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.screenPadding),
+              children: [
+                _AnalyzeCard(provider: provider),
                 const SizedBox(height: AppSpacing.lg),
-              ],
-              if (provider.errorMessage != null) ...[
-                ErrorMessage(
-                  message: provider.errorMessage!,
-                  type: _errorTypeFor(provider.errorMessage!),
-                  onRetry: provider.isLoading ? null : provider.analyzeCurrentWindow,
-                  retryLabel: 'Retry analysis',
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: provider.clearError,
-                    child: const Text('Dismiss'),
-                  ),
-                ),
+                if (provider.isLoading) ...[
+                  const _LoadingCard(),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+                if (provider.latestResult != null)
+                  _ResultCard(result: provider.latestResult!)
+                else if (!provider.isLoading && provider.errorMessage == null)
+                  const _EmptyResultCard(),
                 const SizedBox(height: AppSpacing.lg),
+                _EogSignalCard(values: provider.eogSignal),
+                const SizedBox(height: AppSpacing.lg),
+                _ServerDashboardCard(provider: provider),
+                const SizedBox(height: AppSpacing.lg),
+                _ServerToolsCard(provider: provider),
               ],
-              if (provider.latestResult != null)
-                _ResultCard(result: provider.latestResult!)
-              else if (!provider.isLoading && provider.errorMessage == null)
-                const _EmptyResultCard(),
-            ],
+            ),
           );
         },
       ),
     );
   }
-
-  static ErrorType _errorTypeFor(String message) {
-    final m = message.toLowerCase();
-    if (m.contains('network') || m.contains('timed out') || m.contains('reach')) {
-      return ErrorType.connection;
-    }
-    if (m.contains('authentication') || m.contains('401')) {
-      return ErrorType.authentication;
-    }
-    if (m.contains('invalid') || m.contains('insufficient') || m.contains('need ')) {
-      return ErrorType.validation;
-    }
-    return ErrorType.error;
-  }
 }
 
-class _DisclaimerCard extends StatelessWidget {
-  const _DisclaimerCard();
+/// Shows provider errors as SweetAlert-style dialogs instead of inline text.
+class _ErrorAlertHost extends StatefulWidget {
+  const _ErrorAlertHost({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ErrorAlertHost> createState() => _ErrorAlertHostState();
+}
+
+class _ErrorAlertHostState extends State<_ErrorAlertHost> {
+  String? _shownMessage;
+
+  String _titleFor(String message) {
+    final m = message.toLowerCase();
+    if (m.contains('connection') || m.contains('timed out') || m.contains('reach') || m.contains('unavailable')) {
+      return 'Connection problem';
+    }
+    if (m.contains('sign in') || m.contains('session') || m.contains('authentication')) {
+      return 'Sign-in required';
+    }
+    if (m.contains('sample') || m.contains('signal') || m.contains('window')) {
+      return 'Not enough signal';
+    }
+    if (m.contains('server')) {
+      return 'Server problem';
+    }
+    return 'Something went wrong';
+  }
+
+  Future<void> _show(String message) async {
+    if (!mounted) return;
+    final provider = context.read<PredictionProvider>();
+    await AppAlert.error(
+      context,
+      title: _titleFor(message),
+      message: message,
+      confirmText: 'Try again',
+      cancelText: 'Dismiss',
+      onConfirm: provider.analyzeCurrentWindow,
+      onDismiss: provider.clearError,
+    );
+    if (mounted) setState(() => _shownMessage = null);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.warningBg,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.warningText.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.science_outlined, color: AppColors.warningText),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Experimental prototype for research/educational use only. '
-              'Not a medical device and not for diagnosis or treatment.',
-              style: AppTypography.body(color: AppColors.warningText),
-            ),
-          ),
-        ],
-      ),
-    );
+    final provider = context.watch<PredictionProvider>();
+    final message = provider.errorMessage;
+    if (message != null && message != _shownMessage) {
+      _shownMessage = message;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _show(message));
+    } else if (message == null) {
+      _shownMessage = null;
+    }
+    return widget.child;
   }
 }
 
@@ -135,7 +136,6 @@ class _AnalyzeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final reason = provider.analyzeBlockReason;
-    final canAnalyze = provider.canAnalyze;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -165,8 +165,8 @@ class _AnalyzeCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               provider.baselineRunning
-                  ? 'اجلس بهدوء، عيونك مفتوحة، وارمش بشكل طبيعي.'
-                  : 'شغّل baseline لمدة دقيقتين قبل أول استخدام للشخص.',
+                  ? 'Sit still, keep your eyes open and blink normally.'
+                  : 'Run the baseline for 2 minutes before the first use.',
               style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -185,23 +185,6 @@ class _AnalyzeCard extends StatelessWidget {
               Text(provider.baselineError!, style: AppTypography.caption(color: AppColors.errorText)),
             ],
           ],
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              _InfoPill(
-                label: 'Samples',
-                value: '${provider.availableSamples}/${provider.requiredSamples}',
-              ),
-              _InfoPill(
-                label: 'Window',
-                value: provider.requiredSamples > 0
-                    ? '${(provider.requiredSamples / (provider.availableSamples == 0 ? 1 : 1)).toString()} configured'
-                    : 'n/a',
-              ),
-            ],
-          ),
           if (reason != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -209,21 +192,6 @@ class _AnalyzeCard extends StatelessWidget {
               style: AppTypography.caption(color: AppColors.warningText),
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: canAnalyze ? provider.analyzeCurrentWindow : null,
-              icon: provider.isLoading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.analytics_outlined),
-              label: Text(provider.isLoading ? 'Analyzing…' : 'Run analysis'),
-            ),
-          ),
         ],
       ),
     );
@@ -273,7 +241,7 @@ class _EogSignalCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
-            height: 180,
+            height: (MediaQuery.sizeOf(context).height * 0.24).clamp(160.0, 280.0),
             child: values.length < 2
                 ? Center(child: Text('No waveform yet', style: AppTypography.body(color: AppColors.secondary50)))
                 : LineChart(
@@ -289,7 +257,7 @@ class _EogSignalCard extends StatelessWidget {
                         bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                       ),
                       gridData: const FlGridData(show: false),
-                      borderData: FlBorderData(show: true, border: Border.all(color: AppColors.grey200)),
+                      borderData: FlBorderData(show: true, border: Border.all(color: Theme.of(context).colorScheme.outline)),
                       lineTouchData: const LineTouchData(enabled: false),
                       lineBarsData: [
                         LineChartBarData(
@@ -337,11 +305,9 @@ class _ServerDashboardCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text('Live server data', style: AppTypography.heading3(color: theme.colorScheme.onSurface))),
-              Text('updates every 5 s', style: AppTypography.caption(color: AppColors.secondary50)),
-            ],
+          AdaptiveHeaderRow(
+            title: Text('Live server data', style: AppTypography.heading3(color: theme.colorScheme.onSurface)),
+            trailing: Text('updates every 5 s', style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(height: AppSpacing.md),
           Wrap(
@@ -361,35 +327,107 @@ class _ServerDashboardCard extends StatelessWidget {
           ],
           if (history.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
-            Text('Last predictions', style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface).copyWith(fontWeight: FontWeight.w600)),
+            Text('Recent checks', style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface).copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: AppSpacing.xs),
+            Text('The latest results from the EOG server, newest first.', style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: AppSpacing.sm),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                headingRowHeight: 34,
-                dataRowMinHeight: 34,
-                dataRowMaxHeight: 40,
-                columns: const [
-                  DataColumn(label: Text('Window')),
-                  DataColumn(label: Text('Result')),
-                  DataColumn(label: Text('RMS')),
-                  DataColumn(label: Text('Blinks/min')),
-                  DataColumn(label: Text('Gain')),
+            Container(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: theme.colorScheme.outline),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < history.length && i < 6; i++)
+                    _RecentCheckRow(
+                      row: history[i],
+                      isLast: i == history.length - 1 || i == 5,
+                    ),
                 ],
-                rows: history.take(10).map((row) {
-                  final features = row['features'] is Map ? row['features'] as Map : const <dynamic, dynamic>{};
-                  String n(dynamic value, [int decimals = 3]) => value is num ? value.toDouble().toStringAsFixed(decimals) : '--';
-                  return DataRow(cells: [
-                    DataCell(Text('${n(row['window_start_s'], 0)}–${n(row['window_end_s'], 0)}')),
-                    DataCell(Text(row['predicted_class']?.toString() ?? '--')),
-                    DataCell(Text(n(features['RMS']))),
-                    DataCell(Text(n(features['Blink_Rate_bpm'], 0))),
-                    DataCell(Text(n(row['gain'], 0))),
-                  ]);
-                }).toList(growable: false),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentCheckRow extends StatelessWidget {
+  const _RecentCheckRow({required this.row, required this.isLast});
+
+  final Map<String, dynamic> row;
+  final bool isLast;
+
+  static String _labelFor(String prediction) {
+    final p = prediction.toLowerCase().replaceAll('_', ' ');
+    if (p.contains('baseline')) return 'Baseline needed';
+    if (p.contains('fatigue') || p.contains('tired') || p.contains('drowsy')) return 'Fatigue detected';
+    if (p.contains('no ') || p.contains('alert') || p.contains('normal')) return 'No fatigue';
+    if (p.contains('bad') || p.contains('signal')) return 'Signal problem';
+    return prediction.replaceAll('_', ' ');
+  }
+
+  static (StatusType, Color) _styleFor(String prediction) {
+    final p = prediction.toLowerCase().replaceAll('_', ' ');
+    if (p.contains('baseline')) return (StatusType.warning, AppColors.warningText);
+    if (p.contains('fatigue') || p.contains('tired') || p.contains('drowsy')) {
+      return (StatusType.error, AppColors.errorText);
+    }
+    if (p.contains('no ') || p.contains('alert') || p.contains('normal')) {
+      return (StatusType.success, AppColors.successText);
+    }
+    if (p.contains('bad') || p.contains('signal')) {
+      return (StatusType.warning, AppColors.warningText);
+    }
+    return (StatusType.neutral, AppColors.secondary50);
+  }
+
+  DateTime? get _time {
+    final receivedAt = row['received_at'];
+    if (receivedAt is num) {
+      return DateTime.fromMillisecondsSinceEpoch((receivedAt * 1000).round());
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final prediction = row['predicted_class']?.toString() ?? row['status']?.toString() ?? 'unknown';
+    final (_, dotColor) = _styleFor(prediction);
+    final time = _time;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 12),
+      decoration: isLast
+          ? null
+          : BoxDecoration(
+              border: Border(bottom: BorderSide(color: theme.colorScheme.outline)),
+            ),
+      child: Row(
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              _labelFor(prediction),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.body(color: theme.colorScheme.onSurface)
+                  .copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (time != null)
+            Text(
+              AppFormatters.formatTime(time),
+              style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
+            ),
         ],
       ),
     );
@@ -403,13 +441,17 @@ class _ServerMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(color: AppColors.grey50, borderRadius: BorderRadius.circular(AppRadius.card)),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: AppTypography.caption(color: AppColors.secondary50)),
+        Text(label, style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 2),
-        Text(value, style: AppTypography.bodyLarge(color: Theme.of(context).colorScheme.onSurface).copyWith(fontWeight: FontWeight.w700)),
+        Text(value, style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface).copyWith(fontWeight: FontWeight.w700)),
       ]),
     );
   }
@@ -435,7 +477,7 @@ class _ServerToolsCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         Text('Calibration', style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface).copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: AppSpacing.xs),
-        Text('اجلس بهدوء 60 ثانية لمعايرة gain.', style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant)),
+        Text('Sit still for 60 seconds to calibrate the gain.', style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: AppSpacing.sm),
         if (provider.calibrationRunning) ...[
           LinearProgressIndicator(value: (provider.calibrationCollected / provider.calibrationTotal).clamp(0.0, 1.0)),
@@ -448,13 +490,17 @@ class _ServerToolsCard extends StatelessWidget {
         const Divider(height: 28),
         Text('Record training data', style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface).copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: AppSpacing.xs),
-        Text('سجّل Rested أو Tired لاستخدامه لاحقاً في التدريب.', style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant)),
+        Text('Record RESTED or TIRED samples to use later for training.', style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: AppSpacing.sm),
         if (provider.recording)
-          Row(children: [
-            Expanded(child: Text('REC ${provider.recordingLabel?.toUpperCase() ?? ''} · ${provider.recordingSeconds.toStringAsFixed(0)} s', style: AppTypography.body(color: AppColors.errorText).copyWith(fontWeight: FontWeight.w700))),
-            ElevatedButton.icon(onPressed: provider.stopRecording, icon: const Icon(Icons.stop), label: const Text('Stop')),
-          ])
+          LayoutBuilder(builder: (context, constraints) {
+            final rec = Text('REC ${provider.recordingLabel?.toUpperCase() ?? ''} · ${provider.recordingSeconds.toStringAsFixed(0)} s', style: AppTypography.body(color: AppColors.errorText).copyWith(fontWeight: FontWeight.w700));
+            final stop = ElevatedButton.icon(onPressed: provider.stopRecording, icon: const Icon(Icons.stop), label: const Text('Stop'));
+            if (constraints.maxWidth < 360) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [rec, const SizedBox(height: AppSpacing.sm), SizedBox(width: double.infinity, child: stop)]);
+            }
+            return Row(children: [Expanded(child: rec), const SizedBox(width: AppSpacing.sm), stop]);
+          })
         else
           Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
             ElevatedButton.icon(onPressed: () => provider.startRecording('rest'), icon: const Icon(Icons.self_improvement), label: const Text('Record RESTED')),
@@ -486,16 +532,12 @@ class _ResultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Prediction result',
-                  style: AppTypography.heading3(color: theme.colorScheme.onSurface),
-                ),
-              ),
-              StatusBadge(label: statusLabel, type: statusType),
-            ],
+          AdaptiveHeaderRow(
+            title: Text(
+              'Prediction result',
+              style: AppTypography.heading3(color: theme.colorScheme.onSurface),
+            ),
+            trailing: StatusBadge(label: statusLabel, type: statusType),
           ),
           const SizedBox(height: AppSpacing.md),
           _ResultRow(label: 'Prediction', value: _prettyPrediction(result.prediction)),
@@ -560,29 +602,7 @@ class _ResultRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTypography.body(color: theme.colorScheme.onSurface)
-                  .copyWith(fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ),
-    );
+    return LabelValueRow(label: label, value: value);
   }
 }
 
@@ -591,27 +611,25 @@ class _EmptyResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final theme = Theme.of(context);
+    return AppCard(
       padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.grey50,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-      ),
+      showShadow: false,
+      color: theme.colorScheme.surfaceContainerLow,
       child: Column(
         children: [
-          const Icon(Icons.insights_outlined, size: 40, color: AppColors.secondary50),
+          Icon(Icons.insights_outlined, size: 40, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'No prediction yet',
-            style: AppTypography.bodyLarge(color: Theme.of(context).colorScheme.onSurface)
+            style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface)
                 .copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Start the ESP32 and wait for the server to produce a complete 10-second result.',
             textAlign: TextAlign.center,
-            style: AppTypography.body(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -619,25 +637,3 @@ class _EmptyResultCard extends StatelessWidget {
   }
 }
 
-class _InfoPill extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoPill({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.grey50,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.grey200),
-      ),
-      child: Text(
-        '$label: $value',
-        style: AppTypography.caption(color: AppColors.grey800)
-            .copyWith(fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-}

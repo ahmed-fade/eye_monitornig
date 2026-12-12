@@ -54,7 +54,7 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 void main() {
-  testWidgets('PredictionPage shows disclaimer and empty state', (tester) async {
+  testWidgets('PredictionPage shows analyze card and empty state', (tester) async {
     final service = _FakeBleService();
     await tester.pumpWidget(
       MultiProvider(
@@ -89,8 +89,9 @@ void main() {
     await tester.pump();
 
     expect(find.text('Fatigue Results'), findsOneWidget);
-    expect(find.textContaining('Experimental prototype'), findsOneWidget);
+    expect(find.textContaining('Experimental prototype'), findsNothing);
     expect(find.text('No prediction yet'), findsOneWidget);
-    expect(find.text('Run analysis'), findsOneWidget);
+    expect(find.text('Run analysis'), findsNothing);
+    expect(find.textContaining('Samples'), findsNothing);
   });
 }

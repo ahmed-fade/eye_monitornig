@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_logo.dart';
+import '../../../shared/widgets/page_body.dart';
 import 'auth_provider.dart';
 
 class HomePage extends StatelessWidget {
@@ -10,6 +12,7 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final user = authProvider.user;
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -24,34 +27,36 @@ class HomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: Center(
+      body: PageBody(
+        maxWidth: AppSizes.maxFormWidth,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.cloud_done,
-              color: AppColors.primary300,
-              size: 65,
-            ),
-            const SizedBox(height: 16),
-            const Text(
+            const SizedBox(height: AppSpacing.xxl),
+            const AppLogo.mark(size: 72),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
               'Welcome to Eye Monitoring!',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
+              textAlign: TextAlign.center,
+              style: AppTypography.heading2(color: theme.colorScheme.onSurface),
             ),
-            const SizedBox(height: 12),
-            Text(user?.email ?? ''),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              user?.email ?? '',
+              style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
+            ),
             if (user?.displayName != null) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 user!.displayName!,
-                style: const TextStyle(fontSize: 14, color: Colors.grey),
+                style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
-            const SizedBox(height: 24),
-            const Text('You are successfully logged in.'),
+            const SizedBox(height: AppSpacing.xxl),
+            Text(
+              'You are successfully logged in.',
+              style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),

@@ -8,8 +8,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/session.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/error_message.dart';
-import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/adaptive_header_row.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../authentication/presentation/auth_provider.dart';
 import '../data/session_repository.dart';
 
@@ -72,7 +74,12 @@ class _HistoryPageState extends State<HistoryPage> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LoadingIndicator(message: 'Loading sessions…');
+                  return ListView.separated(
+                    padding: const EdgeInsets.all(AppSpacing.screenPadding),
+                    itemCount: 4,
+                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+                    itemBuilder: (_, _) => const SkeletonCard(height: 110),
+                  );
                 }
                 if (snapshot.hasError) {
                   final msg = snapshot.error.toString().toLowerCase();
@@ -92,12 +99,20 @@ class _HistoryPageState extends State<HistoryPage> {
                 if (sessions.isEmpty) {
                   return RefreshIndicator(
                     onRefresh: _refresh,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 120),
-                        _EmptyHistoryState(),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                            child: const EmptyState(
+                              icon: Icons.history,
+                              title: 'No sessions yet',
+                              message: 'Start a monitoring session to record data and view predictions here.',
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   );
                 }
@@ -107,7 +122,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(AppSpacing.screenPadding),
                     itemCount: sessions.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(height: AppSpacing.md),
                     itemBuilder: (context, index) {
                       final session = sessions[index];
@@ -122,39 +137,6 @@ class _HistoryPageState extends State<HistoryPage> {
                 );
               },
             ),
-    );
-  }
-}
-
-class _EmptyHistoryState extends StatelessWidget {
-  const _EmptyHistoryState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xxl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.history, size: 64, color: AppColors.secondary50),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            'No sessions yet',
-            style: AppTypography.heading3(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Start a monitoring session to record data and view predictions here.',
-            textAlign: TextAlign.center,
-            style: AppTypography.body(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -188,17 +170,15 @@ class _SessionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AppFormatters.formatDateTime(session.startedAt),
-                    style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface)
-                        .copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                StatusBadge(label: statusLabel, type: statusType),
-              ],
+            AdaptiveHeaderRow(
+              title: Text(
+                AppFormatters.formatDateTime(session.startedAt),
+                style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface)
+                    .copyWith(fontWeight: FontWeight.w600),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: StatusBadge(label: statusLabel, type: statusType),
             ),
             const SizedBox(height: AppSpacing.sm),
             Wrap(

@@ -22,7 +22,10 @@ class AccountInfoPage extends StatelessWidget {
     final df = DateFormat.yMMMd();
     return Scaffold(
       appBar: AppBar(title: const Text('Account')),
-      body: ListView(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           _InfoTile(label: 'Name', value: user.displayName ?? 'Not set'),
@@ -46,6 +49,8 @@ class AccountInfoPage extends StatelessWidget {
             style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
+          ),
+        ),
       ),
     );
   }

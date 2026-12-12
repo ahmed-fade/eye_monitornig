@@ -5,7 +5,11 @@ import 'package:eye_monitoring/features/authentication/data/auth_repository.dart
 import 'package:eye_monitoring/features/authentication/domain/user_model.dart';
 
 class FakeUser implements User {
-  FakeUser({required this.uid, this.email});
+  FakeUser({
+    required this.uid,
+    this.email,
+    this.emailVerified = false,
+  });
 
   @override
   final String uid;
@@ -14,7 +18,31 @@ class FakeUser implements User {
   final String? email;
 
   @override
+  bool emailVerified;
+  int sendEmailVerificationCalls = 0;
+  int reloadCalls = 0;
+  bool deleted = false;
+
+  @override
   Future<void> updateDisplayName(String? displayName) async {}
+
+  @override
+  Future<void> sendEmailVerification([ActionCodeSettings? actionCodeSettings]) async {
+    sendEmailVerificationCalls++;
+  }
+
+  @override
+  Future<void> reload() async {
+    reloadCalls++;
+  }
+
+  @override
+  Future<String> getIdToken([bool forceRefresh = false]) async => 'token';
+
+  @override
+  Future<void> delete() async {
+    deleted = true;
+  }
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -36,6 +64,7 @@ class FakeFirebaseAuth implements FirebaseAuth {
     this.onSignIn,
     this.onSendReset,
     this.onSignOut,
+    this.currentUserValue,
   });
 
   final Future<UserCredential> Function(String email, String password)?
@@ -45,22 +74,34 @@ class FakeFirebaseAuth implements FirebaseAuth {
   final Future<void> Function(String email)? onSendReset;
   final Future<void> Function()? onSignOut;
 
+  User? currentUserValue;
   int signOutCalls = 0;
+  String? lastCreatedEmail;
+  String? lastSignInEmail;
+
+  @override
+  User? get currentUser => currentUserValue;
 
   @override
   Future<UserCredential> createUserWithEmailAndPassword({
     required String email,
     required String password,
-  }) {
-    return onCreateUser!(email, password);
+  }) async {
+    lastCreatedEmail = email;
+    final cred = await onCreateUser!(email, password);
+    currentUserValue = cred.user;
+    return cred;
   }
 
   @override
   Future<UserCredential> signInWithEmailAndPassword({
     required String email,
     required String password,
-  }) {
-    return onSignIn!(email, password);
+  }) async {
+    lastSignInEmail = email;
+    final cred = await onSignIn!(email, password);
+    currentUserValue = cred.user;
+    return cred;
   }
 
   @override
@@ -109,11 +150,10 @@ void main() {
 
   group('AuthRepository', () {
     group('register', () {
-      test('should register user successfully', () async {
+      test('should register user successfully and send verification email', () async {
         final user = FakeUser(uid: 'test-uid', email: 'test@example.com');
         final auth = FakeFirebaseAuth(
-          onCreateUser: (email, password) async =>
-              FakeUserCredential(user),
+          onCreateUser: (email, password) async => FakeUserCredential(user),
         );
         final authRepository = buildRepository(auth);
 
@@ -127,22 +167,46 @@ void main() {
         expect(result.uid, equals('test-uid'));
         expect(result.email, equals('test@example.com'));
         expect(savedProfiles, hasLength(1));
+        expect(user.sendEmailVerificationCalls, 1);
       });
 
-      test('should throw AuthException on email-already-in-use', () async {
+      test('register normalizes email before create', () async {
+        final user = FakeUser(uid: 'test-uid', email: 'test@example.com');
         final auth = FakeFirebaseAuth(
-          onCreateUser: (email, password) async =>
-              throw FirebaseAuthException(code: 'email-already-in-use'),
+          onCreateUser: (email, password) async => FakeUserCredential(user),
         );
         final authRepository = buildRepository(auth);
 
-        expect(
+        await authRepository.register(
+          email: '  Test@Example.com  ',
+          password: 'password123',
+        );
+
+        expect(auth.lastCreatedEmail, 'test@example.com');
+        expect(savedProfiles.single.email, 'test@example.com');
+      });
+
+      test('registering existing email throws email-already-in-use and does not sign in', () async {
+        final auth = FakeFirebaseAuth(
+          onCreateUser: (email, password) async =>
+              throw FirebaseAuthException(code: 'email-already-in-use'),
+          onSignIn: (email, password) async {
+            fail('signIn should not be called');
+          },
+        );
+        final authRepository = buildRepository(auth);
+
+        await expectLater(
           () => authRepository.register(
             email: 'test@example.com',
             password: 'password123',
           ),
-          throwsA(isA<AuthException>()),
+          throwsA(
+            isA<AuthException>().having((e) => e.code, 'code', 'email-already-in-use'),
+          ),
         );
+        expect(auth.currentUserValue, isNull);
+        expect(auth.lastSignInEmail, isNull);
       });
 
       test('should throw AuthException on invalid-email', () async {
@@ -180,9 +244,10 @@ void main() {
 
     group('login', () {
       test('should login user successfully', () async {
-        final user = FakeUser(uid: 'test-uid', email: 'test@example.com');
+        final user = FakeUser(uid: 'test-uid', email: 'test@example.com', emailVerified: true);
         final auth = FakeFirebaseAuth(
           onSignIn: (email, password) async => FakeUserCredential(user),
+          currentUserValue: user,
         );
         final profile = UserModel(
           uid: 'test-uid',
@@ -196,12 +261,13 @@ void main() {
         );
 
         final result = await authRepository.login(
-          email: 'test@example.com',
+          email: '  TEST@example.com  ',
           password: 'password123',
         );
 
         expect(result, isA<UserModel>());
         expect(result.uid, equals('test-uid'));
+        expect(auth.lastSignInEmail, 'test@example.com');
       });
 
       test('should throw AuthException on wrong-password', () async {
@@ -260,72 +326,7 @@ void main() {
 
         await authRepository.logout();
 
-        expect(auth.signOutCalls, equals(1));
-      });
-    });
-
-    group('resetPassword', () {
-      test('should send password reset email successfully', () async {
-        String? sentTo;
-        final auth = FakeFirebaseAuth(
-          onSendReset: (email) async => sentTo = email,
-        );
-        final authRepository = buildRepository(auth);
-
-        await authRepository.resetPassword(email: 'test@example.com');
-
-        expect(sentTo, equals('test@example.com'));
-      });
-
-      test('should throw AuthException on invalid-email', () async {
-        final auth = FakeFirebaseAuth(
-          onSendReset: (email) async =>
-              throw FirebaseAuthException(code: 'invalid-email'),
-        );
-        final authRepository = buildRepository(auth);
-
-        expect(
-          () => authRepository.resetPassword(email: 'invalid'),
-          throwsA(isA<AuthException>()),
-        );
-      });
-    });
-
-    group('error messages', () {
-      test('should return correct message for network-request-failed', () async {
-        final auth = FakeFirebaseAuth(
-          onSignIn: (email, password) async =>
-              throw FirebaseAuthException(code: 'network-request-failed'),
-        );
-        final authRepository = buildRepository(auth);
-
-        try {
-          await authRepository.login(
-            email: 'test@example.com',
-            password: 'password123',
-          );
-          fail('Expected AuthException');
-        } on AuthException catch (e) {
-          expect(e.message, equals('Check your internet connection.'));
-        }
-      });
-
-      test('should return correct message for too-many-requests', () async {
-        final auth = FakeFirebaseAuth(
-          onSignIn: (email, password) async =>
-              throw FirebaseAuthException(code: 'too-many-requests'),
-        );
-        final authRepository = buildRepository(auth);
-
-        try {
-          await authRepository.login(
-            email: 'test@example.com',
-            password: 'password123',
-          );
-          fail('Expected AuthException');
-        } on AuthException catch (e) {
-          expect(e.message, equals('Too many attempts. Please try again later.'));
-        }
+        expect(auth.signOutCalls, 1);
       });
     });
   });

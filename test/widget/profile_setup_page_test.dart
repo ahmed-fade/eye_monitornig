@@ -61,6 +61,9 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> resetPassword({required String email}) async {}
 
   @override
+  Future<bool> reloadEmailVerified() async => true;
+
+  @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_logo.dart';
 import 'auth_provider.dart';
 
 class AuthPage extends StatefulWidget {
@@ -21,6 +23,8 @@ class _AuthPageState extends State<AuthPage> {
 
   bool _isLogin = true;
   bool _showForgotPassword = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
@@ -80,7 +84,7 @@ class _AuthPageState extends State<AuthPage> {
 
     if (!success) return;
 
-    showAppSnackBar('Account created successfully.', isSuccess: true);
+    showAppSnackBar('Account created. Please verify your email.', isSuccess: true);
     if (mounted) _clearForm();
   }
 
@@ -110,87 +114,135 @@ class _AuthPageState extends State<AuthPage> {
     _nameController.clear();
   }
 
+  void _switchToLoginKeepingEmail() {
+    setState(() {
+      _isLogin = true;
+      _showForgotPassword = false;
+      _passwordController.clear();
+      _confirmPasswordController.clear();
+    });
+    context.read<AuthProvider>().clearError();
+  }
+
+  void _switchToResetKeepingEmail() {
+    setState(() {
+      _showForgotPassword = true;
+      _isLogin = true;
+    });
+    context.read<AuthProvider>().clearError();
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final errorMessage = authProvider.errorMessage;
+    final theme = Theme.of(context);
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xxl),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: AppSpacing.xxl),
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.card),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                        boxShadow: AppShadows.soft,
-                      ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            final form = Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.xxl),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (constraints.maxHeight - (AppSpacing.xxl * 2))
+                          .clamp(0.0, double.infinity),
+                    ),
+                    child: Form(
+                      key: _formKey,
                       child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (errorMessage != null) ...[
-                            _buildErrorBanner(errorMessage),
-                            const SizedBox(height: AppSpacing.lg),
-                          ],
-                          if (_showForgotPassword)
-                            _buildForgotPasswordForm(authProvider)
-                          else
-                            _buildAuthForm(authProvider),
+                          _buildHeader(theme),
                           const SizedBox(height: AppSpacing.xxl),
-                          _buildSubmitButton(authProvider),
-                          const SizedBox(height: AppSpacing.md),
-                          _buildToggleModeButton(authProvider),
+                          AppCard(
+                            padding: const EdgeInsets.all(AppSpacing.xl),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (errorMessage != null) ...[
+                                  _buildErrorBanner(errorMessage),
+                                  const SizedBox(height: AppSpacing.lg),
+                                ],
+                                if (_showForgotPassword)
+                                  _buildForgotPasswordForm(authProvider)
+                                else
+                                  _buildAuthForm(authProvider),
+                                const SizedBox(height: AppSpacing.xxl),
+                                _buildSubmitButton(authProvider),
+                                const SizedBox(height: AppSpacing.md),
+                                _buildToggleModeButton(authProvider),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+
+            if (!wide) return form;
+
+            return Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    color: theme.brightness == Brightness.dark
+                        ? theme.colorScheme.surfaceContainerLow
+                        : AppColors.primary0,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(AppSpacing.xxxxxl),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AppLogo.full(size: 96),
+                              const SizedBox(height: AppSpacing.xxl),
+                              Text(
+                                'Track eye activity with confidence.',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.bodyLarge(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(child: form),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildHeader() {
-    final theme = Theme.of(context);
-
+  Widget _buildHeader(ThemeData theme) {
     return Column(
       children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: const BoxDecoration(
-            color: AppColors.primary0,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.remove_red_eye,
-            size: 32,
-            color: AppColors.primary300,
-          ),
+        const Hero(
+          tag: 'app-logo',
+          child: AppLogo.mark(size: 72),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
           'Eye Monitoring',
           textAlign: TextAlign.center,
-          style: AppTypography.heading1(color: theme.colorScheme.onSurface),
+          style: AppTypography.heading2(color: theme.colorScheme.onSurface),
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
@@ -209,6 +261,8 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Widget _buildErrorBanner(String message) {
+    final isExistingAccount =
+        message.toLowerCase().contains('already exists');
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -216,20 +270,51 @@ class _AuthPageState extends State<AuthPage> {
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppColors.errorText.withValues(alpha: 0.3)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: AppColors.errorText,
-            size: 20,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                color: AppColors.errorText,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: AppTypography.body(color: AppColors.errorText),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: AppTypography.body(color: AppColors.errorText),
+          if (isExistingAccount && !_isLogin && !_showForgotPassword) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                TextButton(
+                  onPressed: _switchToLoginKeepingEmail,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: const Text('Log in instead'),
+                ),
+                TextButton(
+                  onPressed: _switchToResetKeepingEmail,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: const Text('Reset password'),
+                ),
+              ],
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -280,13 +365,18 @@ class _AuthPageState extends State<AuthPage> {
         const SizedBox(height: AppSpacing.lg),
         TextFormField(
           controller: _passwordController,
-          obscureText: true,
+          obscureText: _obscurePassword,
           textInputAction:
               _isLogin ? TextInputAction.done : TextInputAction.next,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Password',
             hintText: 'At least 6 characters',
-            prefixIcon: Icon(Icons.lock_outline),
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+            ),
           ),
           validator: (value) {
             if (_showForgotPassword) return null;
@@ -304,12 +394,17 @@ class _AuthPageState extends State<AuthPage> {
           const SizedBox(height: AppSpacing.lg),
           TextFormField(
             controller: _confirmPasswordController,
-            obscureText: true,
+            obscureText: _obscureConfirmPassword,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Confirm Password',
               hintText: 'Re-enter your password',
-              prefixIcon: Icon(Icons.lock_outline),
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
+              ),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -381,21 +476,18 @@ class _AuthPageState extends State<AuthPage> {
       buttonText = 'Create Account';
     }
 
-    return SizedBox(
-      height: 52,
-      child: ElevatedButton(
-        onPressed: authProvider.isLoading ? null : _submit,
-        child: authProvider.isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Text(buttonText, style: const TextStyle(fontSize: 16)),
-      ),
+    return ElevatedButton(
+      onPressed: authProvider.isLoading ? null : _submit,
+      child: authProvider.isLoading
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
+          : Text(buttonText),
     );
   }
 

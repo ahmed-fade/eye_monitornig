@@ -111,8 +111,8 @@ class PredictionResult {
       modelVersion: 'EOG server / $deviceId',
       message: readableProblems.isEmpty
           ? (status == 'ok'
-              ? 'تم استلام الإشارة وتحليلها من السيرفر.'
-              : 'الإشارة غير صالحة للتحليل. افحص تثبيت الأقطاب والأسلاك.')
+              ? 'Signal received and analysed by the server.'
+              : 'The signal is not usable. Check the electrodes and wiring.')
           : readableProblems.join(' • '),
       qualityStatus: status == 'ok' ? 'good' : status == 'bad_signal' ? 'poor' : status,
       features: features,
@@ -126,11 +126,11 @@ class PredictionResult {
 
   static String _readableEogProblem(String problem) {
     final p = problem.toLowerCase();
-    if (p.contains('flat')) return 'الإشارة ثابتة تقريباً؛ افحص توصيل الأقطاب';
-    if (p.contains('clipped') || p.contains('range')) return 'الإشارة خارج النطاق؛ افحص التغذية والأسلاك';
-    if (p.contains('noise')) return 'يوجد تشويش مرتفع؛ ثبّت الأقطاب وقلّل الحركة';
-    if (p.contains('rms')) return 'قوة الإشارة غير مناسبة؛ ثبّت الأقطاب جيداً';
-    if (p.contains('blink')) return 'لم يتم اكتشاف رمش كافٍ في نافذة التحليل';
+    if (p.contains('flat')) return 'Signal is nearly flat — check the electrode connections';
+    if (p.contains('clipped') || p.contains('range')) return 'Signal is out of range — check the wiring';
+    if (p.contains('noise')) return 'High noise — secure the electrodes and stay still';
+    if (p.contains('rms')) return 'Signal strength is not suitable — secure the electrodes';
+    if (p.contains('blink')) return 'Not enough blinks detected in the analysis window';
     return problem;
   }
 

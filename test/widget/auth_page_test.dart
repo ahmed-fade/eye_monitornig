@@ -168,17 +168,25 @@ void main() {
       expect(find.text('Back to Login'), findsOneWidget);
     });
 
-    testWidgets('should mask the password field', (tester) async {
+    testWidgets('should mask the password field and allow toggling visibility', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
       final passwordField = find.widgetWithText(TextFormField, 'Password');
-      final editableText = find.descendant(
-        of: passwordField,
-        matching: find.byType(EditableText),
-      );
+      EditableText editable() => tester.widget<EditableText>(
+            find.descendant(
+              of: passwordField,
+              matching: find.byType(EditableText),
+            ),
+          );
 
-      expect(tester.widget<EditableText>(editableText).obscureText, isTrue);
-      expect(find.byIcon(Icons.visibility), findsNothing);
+      expect(editable().obscureText, isTrue);
+      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.pump();
+
+      expect(editable().obscureText, isFalse);
+      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     });
 
     testWidgets('should show confirm password field in register mode',
@@ -268,8 +276,8 @@ void main() {
     testWidgets('should show app icon and title', (tester) async {
       await tester.pumpWidget(createTestWidget());
 
-      expect(find.byIcon(Icons.remove_red_eye), findsOneWidget);
-      expect(find.text('Eye Monitoring'), findsOneWidget);
+      expect(find.bySemanticsLabel('Eye Monitoring logo'), findsOneWidget);
+      expect(find.text('Eye Monitoring'), findsWidgets);
     });
   });
 }

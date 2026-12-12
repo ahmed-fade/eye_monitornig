@@ -4,6 +4,7 @@ import '../../features/authentication/presentation/auth_provider.dart';
 import '../../features/authentication/presentation/auth_page.dart';
 import '../../features/authentication/presentation/profile_setup_page.dart';
 import '../../features/authentication/presentation/splash_page.dart';
+import '../../features/authentication/presentation/verify_email_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/device/presentation/device_page.dart';
 import '../../features/monitoring/presentation/monitoring_page.dart';
@@ -12,6 +13,7 @@ import '../../features/history/presentation/history_page.dart';
 import '../../features/history/presentation/session_detail_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../shared/widgets/app_bottom_nav_bar.dart';
+import '../../shared/utils/responsive_layout.dart';
 import '../config/app_config.dart';
 import '../theme/app_colors.dart';
 import 'app_routes.dart';
@@ -28,11 +30,23 @@ class AppRouter {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) => const SplashPage(),
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          const SplashPage(),
+          duration: const Duration(milliseconds: 450),
+        ),
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const AuthPage(),
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          const AuthPage(),
+          duration: const Duration(milliseconds: 450),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        builder: (context, state) => const VerifyEmailPage(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
@@ -105,16 +119,41 @@ class AppRouter {
 
   GoRouter get router => _router;
 
+  CustomTransitionPage<void> _fadePage(
+    GoRouterState state,
+    Widget child, {
+    required Duration duration,
+  }) {
+    return CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: duration,
+      reverseTransitionDuration: duration,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
+  }
+
   String? _globalRedirect(BuildContext context, GoRouterState state) {
     final path = state.uri.path;
     final status = authProvider.status;
 
     final isOnSplash = path == AppRoutes.splash;
     final isOnLogin = path == AppRoutes.login;
+    final isOnVerifyEmail = path == AppRoutes.verifyEmail;
     final isOnOnboarding = path == AppRoutes.onboarding;
 
+    // The intro splash always runs to completion; it decides when to leave.
+    if (isOnSplash) return null;
+
     if (status == AuthStatus.unknown || status == AuthStatus.loading) {
-      return isOnSplash ? null : AppRoutes.splash;
+      // Stay on the splash until its intro finishes, and never bounce the
+      // login page back mid-sign-in while auth is still resolving.
+      return (isOnSplash || isOnLogin) ? null : AppRoutes.splash;
+    }
+
+    if (status == AuthStatus.emailNotVerified) {
+      return isOnVerifyEmail ? null : AppRoutes.verifyEmail;
     }
 
     if (status == AuthStatus.authenticated) {
@@ -122,9 +161,9 @@ class AppRouter {
         return isOnOnboarding ? null : AppRoutes.onboarding;
       }
 
-      if (isOnSplash || isOnLogin || isOnOnboarding) {
-            return AppConfig.eogServerBaseUrl.isNotEmpty
-                ? AppRoutes.serverDashboard
+      if (isOnLogin || isOnVerifyEmail || isOnOnboarding) {
+        return AppConfig.eogServerBaseUrl.isNotEmpty
+            ? AppRoutes.serverDashboard
             : AppRoutes.dashboard;
       }
 
@@ -158,10 +197,40 @@ class MainNavigationShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selected = _calculateSelectedIndex(context);
+    final useRail = !context.isCompact || context.isLandscape;
+    if (useRail) {
+      return Scaffold(
+        body: SafeArea(
+          child: Row(
+            children: [
+              NavigationRail(
+                selectedIndex: selected,
+                onDestinationSelected: (index) => _onItemTapped(index, context),
+                labelType: context.isExpanded
+                    ? NavigationRailLabelType.none
+                    : NavigationRailLabelType.selected,
+                extended: context.isExpanded,
+                destinations: [
+                  for (final d in _destinations)
+                    NavigationRailDestination(
+                      icon: Icon(d.icon),
+                      selectedIcon: Icon(d.selectedIcon),
+                      label: Text(d.label),
+                    ),
+                ],
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: child,
       bottomNavigationBar: AppBottomNavBar(
-        selectedIndex: _calculateSelectedIndex(context),
+        selectedIndex: selected,
         onDestinationSelected: (index) => _onItemTapped(index, context),
         destinations: _destinations,
       ),

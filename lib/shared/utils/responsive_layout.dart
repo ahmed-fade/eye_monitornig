@@ -7,6 +7,8 @@ enum ScreenSize {
   extraLarge,
 }
 
+enum WindowClass { compact, medium, expanded }
+
 class ResponsiveLayout extends StatelessWidget {
   final Widget mobile;
   final Widget? tablet;
@@ -31,6 +33,13 @@ class ResponsiveLayout extends StatelessWidget {
     } else {
       return ScreenSize.extraLarge;
     }
+  }
+
+  static WindowClass windowClassOf(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (width < 600) return WindowClass.compact;
+    if (width <= 1024) return WindowClass.medium;
+    return WindowClass.expanded;
   }
 
   static bool isMobile(BuildContext context) {
@@ -59,6 +68,36 @@ class ResponsiveLayout extends StatelessWidget {
     }
 
     return mobile;
+  }
+}
+
+extension ResponsiveContext on BuildContext {
+  WindowClass get windowClass => ResponsiveLayout.windowClassOf(this);
+  bool get isLandscape => MediaQuery.orientationOf(this) == Orientation.landscape;
+  bool get isCompact => windowClass == WindowClass.compact;
+  bool get isMedium => windowClass == WindowClass.medium;
+  bool get isExpanded => windowClass == WindowClass.expanded;
+
+  EdgeInsets get pagePadding {
+    switch (windowClass) {
+      case WindowClass.compact:
+        return const EdgeInsets.all(16);
+      case WindowClass.medium:
+        return const EdgeInsets.all(24);
+      case WindowClass.expanded:
+        return const EdgeInsets.all(32);
+    }
+  }
+
+  int gridColumns({int compact = 1, int medium = 2, int expanded = 4}) {
+    switch (windowClass) {
+      case WindowClass.compact:
+        return compact;
+      case WindowClass.medium:
+        return medium;
+      case WindowClass.expanded:
+        return expanded;
+    }
   }
 }
 

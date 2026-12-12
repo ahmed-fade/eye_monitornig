@@ -5,53 +5,53 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTypography {
   AppTypography._();
 
-  static const String fontFamily = 'Manrope';
+  static const String fontFamily = 'Plus Jakarta Sans';
 
-  static TextStyle heading1({Color? color}) => GoogleFonts.manrope(
-        fontSize: 32,
-        height: 1.25,
+  static TextStyle heading1({Color? color}) => GoogleFonts.plusJakartaSans(
+        fontSize: 28,
+        height: 1.3,
         fontWeight: FontWeight.w700,
         color: color,
       );
 
-  static TextStyle heading2({Color? color}) => GoogleFonts.manrope(
-        fontSize: 24,
-        height: 1.33,
+  static TextStyle heading2({Color? color}) => GoogleFonts.plusJakartaSans(
+        fontSize: 22,
+        height: 1.35,
         fontWeight: FontWeight.w600,
         color: color,
       );
 
-  static TextStyle heading3({Color? color}) => GoogleFonts.manrope(
-        fontSize: 20,
+  static TextStyle heading3({Color? color}) => GoogleFonts.plusJakartaSans(
+        fontSize: 19,
         height: 1.4,
         fontWeight: FontWeight.w600,
         color: color,
       );
 
-  static TextStyle bodyLarge({Color? color}) => GoogleFonts.manrope(
+  static TextStyle bodyLarge({Color? color}) => GoogleFonts.plusJakartaSans(
         fontSize: 16,
         height: 1.5,
         fontWeight: FontWeight.w500,
         color: color,
       );
 
-  static TextStyle body({Color? color}) => GoogleFonts.manrope(
-        fontSize: 14,
-        height: 1.43,
+  static TextStyle body({Color? color}) => GoogleFonts.plusJakartaSans(
+        fontSize: 15,
+        height: 1.5,
         fontWeight: FontWeight.w400,
         color: color,
       );
 
-  static TextStyle caption({Color? color}) => GoogleFonts.manrope(
-        fontSize: 12,
-        height: 1.33,
+  static TextStyle caption({Color? color}) => GoogleFonts.plusJakartaSans(
+        fontSize: 13,
+        height: 1.38,
         fontWeight: FontWeight.w400,
         color: color,
       );
 
-  static TextStyle label({Color? color, FontWeight? weight}) => GoogleFonts.manrope(
-        fontSize: 14,
-        height: 1.43,
+  static TextStyle label({Color? color, FontWeight? weight}) => GoogleFonts.plusJakartaSans(
+        fontSize: 15,
+        height: 1.5,
         fontWeight: weight ?? FontWeight.w500,
         color: color,
       );
@@ -62,7 +62,7 @@ class AppTypography {
     required Color primaryText,
     required Color secondaryText,
   }) {
-    return GoogleFonts.manropeTextTheme(
+    return GoogleFonts.plusJakartaSansTextTheme(
       base.copyWith(
         displayLarge: heading1(color: headingText),
         displayMedium: heading1(color: headingText),

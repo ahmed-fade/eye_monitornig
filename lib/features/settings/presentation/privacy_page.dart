@@ -9,7 +9,10 @@ class PrivacyPage extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Data & Privacy')),
-      body: ListView(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           Text(
@@ -59,6 +62,8 @@ class PrivacyPage extends StatelessWidget {
                 'Consult a qualified professional for medical advice.',
           ),
         ],
+          ),
+        ),
       ),
     );
   }

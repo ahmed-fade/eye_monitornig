@@ -22,16 +22,19 @@ class AuthRepository {
 
   User? get currentUser => _auth.currentUser;
 
+  String _normalizeEmail(String email) => email.trim().toLowerCase();
+
   Future<UserModel> register({
     required String email,
     required String password,
     String? displayName,
   }) async {
     User? createdUser;
+    final normalizedEmail = _normalizeEmail(email);
 
     try {
       final credential = await _auth.createUserWithEmailAndPassword(
-        email: email,
+        email: normalizedEmail,
         password: password,
       );
 
@@ -46,7 +49,7 @@ class AuthRepository {
 
       final userModel = UserModel(
         uid: createdUser.uid,
-        email: email,
+        email: normalizedEmail,
         displayName: displayName,
         createdAt: DateTime.now(),
       );
@@ -58,56 +61,22 @@ class AuthRepository {
         // unavailable; the profile is cached locally and synced later.
       }
 
-      return userModel;
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'email-already-in-use') {
-        // Recover accounts left behind by an earlier interrupted registration.
-        final recovered =
-            await _recoverExistingAccount(email, password, displayName);
-        if (recovered != null) return recovered;
+      try {
+        await createdUser.sendEmailVerification();
+      } on FirebaseAuthException catch (e) {
+        // The account was created; surface a friendly message but keep the
+        // user signed in so they can retry from the verify screen.
+        throw AuthException(_getErrorMessage(e.code), e.code);
       }
 
+      return userModel;
+    } on FirebaseAuthException catch (e) {
       await _rollbackCreatedUser(createdUser);
       throw AuthException(_getErrorMessage(e.code), e.code);
     } catch (e) {
       await _rollbackCreatedUser(createdUser);
       if (e is AuthException) rethrow;
       throw AuthException('Registration failed: ${e.toString()}', 'unknown');
-    }
-  }
-
-  Future<UserModel?> _recoverExistingAccount(
-    String email,
-    String password,
-    String? displayName,
-  ) async {
-    try {
-      final credential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      final user = credential.user;
-      if (user == null) return null;
-
-      final existingProfile = await getUserProfile(user.uid);
-      if (existingProfile != null) return existingProfile;
-
-      final userModel = UserModel(
-        uid: user.uid,
-        email: email,
-        displayName: displayName,
-        createdAt: DateTime.now(),
-      );
-
-      try {
-        await _createUserProfile(userModel);
-      } catch (_) {
-        // The onboarding step can persist the profile later.
-      }
-
-      return userModel;
-    } catch (_) {
-      return null;
     }
   }
 
@@ -127,9 +96,10 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
+    final normalizedEmail = _normalizeEmail(email);
     try {
       final credential = await _auth.signInWithEmailAndPassword(
-        email: email,
+        email: normalizedEmail,
         password: password,
       );
 
@@ -145,7 +115,7 @@ class AuthRepository {
 
       return UserModel(
         uid: user.uid,
-        email: user.email ?? email,
+        email: user.email ?? normalizedEmail,
         displayName: user.displayName,
         createdAt: DateTime.now(),
       );
@@ -166,13 +136,45 @@ class AuthRepository {
   }
 
   Future<void> resetPassword({required String email}) async {
+    final normalizedEmail = _normalizeEmail(email);
     try {
-      await _auth.sendPasswordResetEmail(email: email);
+      await _auth.sendPasswordResetEmail(email: normalizedEmail);
     } on FirebaseAuthException catch (e) {
       throw AuthException(_getErrorMessage(e.code), e.code);
     } catch (e) {
       throw AuthException('Password reset failed: ${e.toString()}', 'unknown');
     }
+  }
+
+  Future<void> sendEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw AuthException('No signed-in user found.', 'user-null');
+    }
+    try {
+      await user.sendEmailVerification();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_getErrorMessage(e.code), e.code);
+    } catch (e) {
+      throw AuthException('Could not send verification email: ${e.toString()}',
+          'verification-error');
+    }
+  }
+
+  Future<bool> reloadEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    await user.reload();
+    final refreshed = _auth.currentUser;
+    final verified = refreshed?.emailVerified ?? false;
+    if (verified) {
+      try {
+        await refreshed?.getIdToken(true);
+      } catch (_) {
+        // Best-effort token refresh.
+      }
+    }
+    return verified;
   }
 
   Future<UserModel> completeProfile({
@@ -260,7 +262,7 @@ class AuthRepository {
   String _getErrorMessage(String code) {
     switch (code) {
       case 'email-already-in-use':
-        return 'This email is already registered. Please log in or reset your password.';
+        return 'An account with this email already exists. Please log in or reset your password.';
       case 'invalid-email':
         return 'Please enter a valid email address.';
       case 'weak-password':

@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/app_snackbar.dart';
+import '../../../shared/widgets/app_alert.dart';
 import '../../authentication/presentation/auth_provider.dart';
 import '../../history/data/session_repository.dart';
 import '../data/user_preferences.dart';
@@ -81,9 +81,12 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(
         title: const Text('Settings'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
           if (user != null) _AccountCard(userName: user.displayName, email: user.email),
           const SizedBox(height: AppSpacing.lg),
           _SectionHeader(title: 'Account'),
@@ -166,6 +169,8 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: AppConfig.environment.name,
           ),
         ],
+          ),
+        ),
       ),
     );
   }
@@ -232,13 +237,20 @@ class _SettingsPageState extends State<SettingsPage> {
       final repo = FirestoreSessionRepository(userId: uid);
       await repo.deleteAllSessionsForCurrentUser();
       if (context.mounted) {
-        showAppSnackBar('Your session data has been deleted.', isSuccess: true);
+        await AppAlert.success(
+          context,
+          title: 'Data deleted',
+          message: 'Your saved session history has been removed.',
+          confirmText: 'Done',
+        );
       }
     } catch (e) {
       if (context.mounted) {
-        showAppSnackBar(
-          'Could not delete data. Check your connection and try again.',
-          isError: true,
+        await AppAlert.error(
+          context,
+          title: 'Could not delete data',
+          message: 'Check your connection and try again.',
+          confirmText: 'OK',
         );
       }
     }
@@ -299,7 +311,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Text(
         title,
-        style: AppTypography.label(color: AppColors.grey600).copyWith(fontWeight: FontWeight.w600),
+        style: AppTypography.label(color: Theme.of(context).colorScheme.onSurfaceVariant).copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }

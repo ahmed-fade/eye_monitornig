@@ -59,12 +59,17 @@ class StatusBadge extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colors.textColor,
-                  fontWeight: FontWeight.w600,
-                ),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.textColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
           ),
         ],
       ),
@@ -76,7 +81,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.success:
         return _StatusColors(
           backgroundColor: AppColors.successBg,
-          borderColor: AppColors.successText.withOpacity(0.3),
+          borderColor: AppColors.successText.withValues(alpha: 0.3),
           dotColor: AppColors.successText,
           iconColor: AppColors.successText,
           textColor: AppColors.successText,
@@ -84,7 +89,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.warning:
         return _StatusColors(
           backgroundColor: AppColors.warningBg,
-          borderColor: AppColors.warningText.withOpacity(0.3),
+          borderColor: AppColors.warningText.withValues(alpha: 0.3),
           dotColor: AppColors.warningText,
           iconColor: AppColors.warningText,
           textColor: AppColors.warningText,
@@ -92,7 +97,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.error:
         return _StatusColors(
           backgroundColor: AppColors.errorBg,
-          borderColor: AppColors.errorText.withOpacity(0.3),
+          borderColor: AppColors.errorText.withValues(alpha: 0.3),
           dotColor: AppColors.errorText,
           iconColor: AppColors.errorText,
           textColor: AppColors.errorText,
@@ -100,7 +105,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.info:
         return _StatusColors(
           backgroundColor: AppColors.infoBg,
-          borderColor: AppColors.infoText.withOpacity(0.3),
+          borderColor: AppColors.infoText.withValues(alpha: 0.3),
           dotColor: AppColors.infoText,
           iconColor: AppColors.infoText,
           textColor: AppColors.infoText,
@@ -108,7 +113,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.neutral:
         return _StatusColors(
           backgroundColor: AppColors.grey100,
-          borderColor: AppColors.grey400.withOpacity(0.3),
+          borderColor: AppColors.grey400.withValues(alpha: 0.3),
           dotColor: AppColors.grey600,
           iconColor: AppColors.grey600,
           textColor: AppColors.grey800,
@@ -116,7 +121,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.pending:
         return _StatusColors(
           backgroundColor: AppColors.infoBg,
-          borderColor: AppColors.infoText.withOpacity(0.3),
+          borderColor: AppColors.infoText.withValues(alpha: 0.3),
           dotColor: AppColors.infoText,
           iconColor: AppColors.infoText,
           textColor: AppColors.infoText,
@@ -124,7 +129,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.connected:
         return _StatusColors(
           backgroundColor: AppColors.successBg,
-          borderColor: AppColors.successText.withOpacity(0.3),
+          borderColor: AppColors.successText.withValues(alpha: 0.3),
           dotColor: AppColors.successText,
           iconColor: AppColors.successText,
           textColor: AppColors.successText,
@@ -132,7 +137,7 @@ class StatusBadge extends StatelessWidget {
       case StatusType.disconnected:
         return _StatusColors(
           backgroundColor: AppColors.errorBg,
-          borderColor: AppColors.errorText.withOpacity(0.3),
+          borderColor: AppColors.errorText.withValues(alpha: 0.3),
           dotColor: AppColors.errorText,
           iconColor: AppColors.errorText,
           textColor: AppColors.errorText,

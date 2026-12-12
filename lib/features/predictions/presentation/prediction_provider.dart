@@ -108,8 +108,7 @@ class PredictionProvider extends ChangeNotifier {
       return 'No signal data available. Connect a device and start monitoring first.';
     }
     if (availableSamples < requiredSamples) {
-      final secs = _monitoringProvider.buffer.windowSeconds;
-      return 'Need $requiredSamples samples (${secs}s window). Currently have $availableSamples.';
+      return 'Collecting signal… $availableSamples of $requiredSamples samples.';
     }
     return null;
   }
@@ -121,7 +120,7 @@ class PredictionProvider extends ChangeNotifier {
     }
     final window = _repository.buildWindowFromBuffer(_monitoringProvider.buffer);
     if (window == null) {
-      _errorMessage = analyzeBlockReason ?? 'Insufficient signal data for analysis.';
+      _errorMessage = analyzeBlockReason ?? 'Not enough signal data yet.';
       notifyListeners();
       return false;
     }
@@ -155,7 +154,7 @@ class PredictionProvider extends ChangeNotifier {
       return false;
     } catch (e) {
       AppLogger.error('Unexpected prediction error', tag: 'PREDICT', error: e);
-      _errorMessage = 'Unexpected error during analysis. Please try again.';
+      _errorMessage = 'Something went wrong. Please try again.';
       _isLoading = false;
       notifyListeners();
       return false;
@@ -225,7 +224,7 @@ class PredictionProvider extends ChangeNotifier {
     } catch (e) {
       if (!silent) {
         AppLogger.error('Unexpected EOG server error', tag: 'EOG_SERVER', error: e);
-        _errorMessage = 'Could not read the latest result from the EOG server.';
+        _errorMessage = 'Could not reach the EOG server. Check the connection and try again.';
         _isLoading = false;
         notifyListeners();
       }
@@ -261,17 +260,21 @@ class PredictionProvider extends ChangeNotifier {
   }
 
   String _friendlyApiError(PredictionApiException e) {
-    if (e.isTimeout) return 'Request timed out. Check your connection or AI service and try again.';
-    if (e.isNetwork) return 'No connection to AI service. Verify network/API settings and try again.';
-    if (e.isUnauthorized) return 'Authentication failed for AI service. Please sign in again.';
-    if (e.statusCode == 422) return 'Invalid signal window: ${e.message}';
+    if (e.isTimeout) return 'Request timed out. Check your connection and try again.';
+    if (e.isNetwork) return 'No internet connection. Please try again.';
+    if (e.isUnauthorized) return 'Your session expired. Please sign in again.';
+    if (e.statusCode == 422) return 'The server rejected this signal window.';
     if (e.code == 'no_prediction') {
-      return 'The server has not produced a 10-second prediction yet.';
+      return 'No result yet — it takes about 10 seconds.';
     }
     if (e.statusCode != null && e.statusCode! >= 500) {
-      return 'AI service is unavailable right now (${e.statusCode}). Please try again later.';
+      return 'The AI service is temporarily unavailable. Try again in a moment.';
     }
-    return e.message;
+    final message = e.message.trim();
+    if (message.isEmpty || message.length > 90) {
+      return 'Something went wrong. Please try again.';
+    }
+    return message;
   }
 
   void clearError() {
@@ -315,14 +318,14 @@ class PredictionProvider extends ChangeNotifier {
     if (poorSignal) {
       await NotificationService.instance.showEogAlert(
         key: resultKey,
-        title: 'تنبيه جودة الإشارة',
-        body: 'الإشارة ضعيفة. افحص تثبيت الأقطاب والأسلاك.',
+        title: 'Weak signal',
+        body: 'Check that the electrodes and wires are fixed properly.',
       );
     } else if (fatigue) {
       await NotificationService.instance.showEogAlert(
         key: resultKey,
-        title: 'تنبيه تعب العين',
-        body: 'النظام اكتشف علامات تعب. خذ استراحة قصيرة.',
+        title: 'Eye fatigue detected',
+        body: 'Take a short break and rest your eyes.',
       );
     }
   }
@@ -337,7 +340,7 @@ class PredictionProvider extends ChangeNotifier {
       _baselineCollected = 0;
       _baselineTotal = 120;
     } catch (_) {
-      _baselineError = 'تعذر بدء baseline. تأكد أن ESP32 يرسل البيانات.';
+      _baselineError = 'Could not start the baseline. Make sure the ESP32 is sending data.';
     }
     notifyListeners();
   }

@@ -12,6 +12,7 @@ import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/error_message.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/adaptive_header_row.dart';
 import '../../authentication/presentation/auth_provider.dart';
 import '../data/session_repository.dart';
 
@@ -129,16 +130,12 @@ class _SessionMetaCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Session metadata',
-                  style: AppTypography.heading3(color: theme.colorScheme.onSurface),
-                ),
-              ),
-              StatusBadge(label: statusLabel, type: statusType),
-            ],
+          AdaptiveHeaderRow(
+            title: Text(
+              'Session metadata',
+              style: AppTypography.heading3(color: theme.colorScheme.onSurface),
+            ),
+            trailing: StatusBadge(label: statusLabel, type: statusType),
           ),
           const SizedBox(height: AppSpacing.md),
           _Row(label: 'Started', value: AppFormatters.formatDateTime(session.startedAt)),
@@ -250,7 +247,7 @@ class _PredictionTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
-            height: 200,
+            height: (MediaQuery.sizeOf(context).height * 0.24).clamp(160.0, 280.0),
             child: predictions.length < 2
                 ? Center(
                     child: Text(
@@ -293,7 +290,7 @@ class _PredictionTrendCard extends StatelessWidget {
         drawVerticalLine: false,
         horizontalInterval: 25,
         getDrawingHorizontalLine: (_) => FlLine(
-          color: theme.colorScheme.outline,
+          color: theme.colorScheme.outlineVariant,
           strokeWidth: 1,
         ),
       ),
@@ -307,7 +304,7 @@ class _PredictionTrendCard extends StatelessWidget {
             interval: 25,
             getTitlesWidget: (v, _) => Text(
               '${v.toInt()}',
-              style: const TextStyle(fontSize: 10, color: AppColors.secondary50),
+              style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
         ),

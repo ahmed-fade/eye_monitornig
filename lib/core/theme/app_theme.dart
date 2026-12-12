@@ -31,6 +31,22 @@ class AppRadius {
   static const double input = 12;
 }
 
+class AppSizes {
+  AppSizes._();
+
+  static const double iconSm = 16;
+  static const double iconMd = 20;
+  static const double iconLg = 24;
+  static const double iconXl = 32;
+  static const double avatarSm = 40;
+  static const double avatarMd = 48;
+  static const double avatarLg = 64;
+  static const double minTouchTarget = 48;
+  static const double maxFormWidth = 480;
+  static const double maxReadingWidth = 720;
+  static const double maxPageWidth = 1200;
+}
+
 class AppShadows {
   AppShadows._();
 
@@ -93,6 +109,12 @@ class AppTheme {
       primaryText: primaryText,
       secondaryText: secondaryText,
     );
+    final isDark = brightness == Brightness.dark;
+    final surfaceContainer = isDark ? AppColorsDark.surface : AppColors.grey50;
+    final surfaceContainerHigh =
+        isDark ? const Color(0xFF2B2D2D) : AppColors.grey100;
+    final surfaceContainerHighest =
+        isDark ? AppColorsDark.border : AppColors.grey200;
 
     return ThemeData(
       useMaterial3: true,
@@ -102,20 +124,27 @@ class AppTheme {
         brightness: brightness,
         primary: brandGreen,
         onPrimary: Colors.white,
-        primaryContainer: AppColors.primary0,
-        onPrimaryContainer: brandGreen,
-        secondary: AppColors.grey900,
-        onSecondary: Colors.white,
-        secondaryContainer: AppColors.secondary0,
-        onSecondaryContainer: AppColors.secondary200,
+        primaryContainer: isDark ? const Color(0xFF163B29) : AppColors.primary0,
+        onPrimaryContainer: isDark ? AppColors.primary50 : brandGreen,
+        secondary: isDark ? AppColors.secondary50 : AppColors.grey900,
+        onSecondary: isDark ? AppColors.grey900 : Colors.white,
+        secondaryContainer: isDark ? const Color(0xFF2C3534) : AppColors.secondary0,
+        onSecondaryContainer:
+            isDark ? AppColors.secondary0 : AppColors.secondary200,
         surface: surface,
         onSurface: primaryText,
+        onSurfaceVariant: secondaryText,
+        surfaceContainerLowest: isDark ? AppColorsDark.background : AppColors.grey0,
+        surfaceContainerLow: surfaceContainer,
+        surfaceContainer: surfaceContainer,
+        surfaceContainerHigh: surfaceContainerHigh,
+        surfaceContainerHighest: surfaceContainerHighest,
         error: AppColors.errorText,
         onError: Colors.white,
         errorContainer: AppColors.errorBg,
         onErrorContainer: AppColors.errorText,
         outline: border,
-        outlineVariant: AppColors.secondary25,
+        outlineVariant: border,
       ),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
@@ -170,10 +199,10 @@ class AppTheme {
         ).copyWith(
           backgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
             if (states.contains(WidgetState.pressed)) {
-              return AppColors.primary25;
+              return isDark ? const Color(0xFF1E2A24) : AppColors.primary25;
             }
             if (states.contains(WidgetState.hovered)) {
-              return AppColors.primary0;
+              return isDark ? const Color(0xFF1A2421) : AppColors.primary0;
             }
             return null;
           }),
@@ -207,7 +236,7 @@ class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          foregroundColor: AppColors.grey800,
+          foregroundColor: primaryText,
           minimumSize: const Size(44, 44),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -216,31 +245,29 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: brightness == Brightness.light
-            ? AppColors.grey50
-            : AppColorsDark.surface,
+        fillColor: isDark ? AppColorsDark.surface : AppColors.grey50,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 12,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: BorderSide(color: brandGreen, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: const BorderSide(color: AppColors.errorText),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: const BorderSide(color: AppColors.errorText, width: 2),
         ),
         labelStyle: AppTypography.body(color: secondaryText),
@@ -249,13 +276,46 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: surface,
         selectedColor: AppColors.grey900,
-        disabledColor: AppColors.grey100,
-        labelStyle: AppTypography.body(color: AppColors.grey800),
+        disabledColor: isDark ? AppColorsDark.surface : AppColors.grey100,
+        labelStyle: AppTypography.body(color: primaryText),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        side: BorderSide(color: AppColors.grey200),
+        side: BorderSide(color: isDark ? AppColorsDark.border : AppColors.grey200),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: surface,
+        indicatorColor: isDark ? const Color(0xFF163B29) : AppColors.primary0,
+        selectedIconTheme: IconThemeData(color: brandGreen, size: 24),
+        unselectedIconTheme: IconThemeData(color: secondaryText, size: 24),
+        selectedLabelTextStyle: AppTypography.caption(color: brandGreen)
+            .copyWith(fontWeight: FontWeight.w600),
+        unselectedLabelTextStyle: AppTypography.caption(color: secondaryText),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: secondaryText,
+        textColor: primaryText,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.bottomSheet),
+        ),
+        titleTextStyle: AppTypography.heading3(color: headingText),
+        contentTextStyle: AppTypography.body(color: primaryText),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingTextStyle: AppTypography.caption(color: secondaryText)
+            .copyWith(fontWeight: FontWeight.w700),
+        dataTextStyle: AppTypography.caption(color: primaryText),
+        headingRowColor: WidgetStatePropertyAll(surfaceContainer),
+        dividerThickness: 1,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
@@ -293,7 +353,7 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return brandGreen;
           }
-          return AppColors.grey200;
+          return isDark ? AppColorsDark.border : AppColors.grey200;
         }),
       ),
       checkboxTheme: CheckboxThemeData(
