@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../models/prediction.dart';
+import '../../../models/session.dart';
 import '../../authentication/presentation/auth_provider.dart';
 import '../../device/presentation/ble_provider.dart';
 import '../../history/data/session_repository.dart';
@@ -26,14 +28,13 @@ class PredictionProvider extends ChangeNotifier {
         _bleProvider = bleProvider,
         _authProvider = authProvider,
         _sessionProvider = sessionProvider,
-        _sessionRepository = sessionRepository {
-    if (_repository.isEogServerConfigured) {
-      _pollTimer = Timer.periodic(AppConfig.eogPollInterval, (_) {
-        refreshLatestFromEogServer(silent: true);
-      });
-      refreshLatestFromEogServer(silent: true);
-    }
-  }
+        _sessionRepository = sessionRepository;
+  // Polling used to start the instant the provider was constructed, whether
+  // or not anyone had claimed the device for themselves. That meant a user
+  // who was done kept quietly polling in the background and would be shown
+  // "device in use by another account" the moment anybody else claimed the
+  // glasses. Polling now only runs while *this* user has an active wearing
+  // session they started themselves (see startWearingSession/stopWearingSession).
 
   final PredictionRepository _repository;
   final MonitoringProvider _monitoringProvider;
@@ -64,6 +65,7 @@ class PredictionProvider extends ChangeNotifier {
   int _recordingGaps = 0;
   String? _errorMessage;
   bool _isLoading = false;
+  bool _wearingSession = false;
 
   PredictionResult? get latestResult => _latestResult;
   List<double> get eogSignal => _eogSignal;
@@ -87,6 +89,12 @@ class PredictionProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _isLoading;
   bool get isEogServerMode => _repository.isEogServerConfigured;
+
+  /// True from the moment this user taps "Start wearing session" (claims the
+  /// device + records their baseline) until they stop, or someone else
+  /// claims the device out from under them. Live polling only runs while
+  /// this is true, so an idle user is never shown another account's data.
+  bool get isWearingSession => _wearingSession;
 
   int get requiredSamples =>
       (_monitoringProvider.buffer.sampleRateHz *
@@ -186,16 +194,30 @@ class PredictionProvider extends ChangeNotifier {
       }
       try {
         final dashboard = await _repository.getEogDashboardData();
-        final history = dashboard['predictions'];
-        _serverHistory = history is List
-            ? history
-                .whereType<Map>()
-                .map((row) => row.map((k, v) => MapEntry(k.toString(), v)))
-                .toList(growable: false)
-            : const <Map<String, dynamic>>[];
-        _serverGaps = (dashboard['gaps'] as num?)?.toInt() ?? 0;
-        if (_serverHistory.isNotEmpty) {
-          _serverGain = (_serverHistory.last['gain'] as num?)?.toDouble();
+        final activeUid = dashboard['active_uid']?.toString();
+        final myUid = _authProvider?.user?.uid;
+        final ownedByOther = activeUid != null &&
+            activeUid.isNotEmpty &&
+            myUid != null &&
+            activeUid != myUid;
+        if (ownedByOther && _wearingSession) {
+          // Someone else claimed the device mid-session: end OUR session and
+          // say so once, instead of quietly polling forever and showing a
+          // permanent "device in use" banner. Never display their data.
+          await _endSessionClaimedByOther();
+          return true;
+        } else if (!ownedByOther) {
+          final history = dashboard['predictions'];
+          _serverHistory = history is List
+              ? history
+                  .whereType<Map>()
+                  .map((row) => row.map((k, v) => MapEntry(k.toString(), v)))
+                  .toList(growable: false)
+              : const <Map<String, dynamic>>[];
+          _serverGaps = (dashboard['gaps'] as num?)?.toInt() ?? 0;
+          if (_serverHistory.isNotEmpty) {
+            _serverGain = (_serverHistory.last['gain'] as num?)?.toDouble();
+          }
         }
       } catch (_) {
         // Keep the last table while the service wakes up.
@@ -251,9 +273,7 @@ class PredictionProvider extends ChangeNotifier {
 
   Future<String?> _tryGetIdToken() async {
     try {
-      final user = _authProvider?.user;
-      // If user model exposes Firebase token in future, prefer it; avoid hard dependency.
-      return null;
+      return await _authProvider?.getIdToken();
     } catch (_) {
       return null;
     }
@@ -330,12 +350,71 @@ class PredictionProvider extends ChangeNotifier {
     }
   }
 
+  /// Puts the glasses "in use": claims the device as this signed-in user,
+  /// records a fresh 2-minute personal baseline (EOG drifts session to
+  /// session, so a stale baseline silently produces wrong results — see the
+  /// project audit), then starts polling for live results and opens the
+  /// Firestore history session. This single action replaces separately
+  /// tapping Baseline, then Start session, then waiting for polling to
+  /// "just happen" in the background.
+  Future<bool> startWearingSession() async {
+    if (!_repository.isEogServerConfigured || _wearingSession) return false;
+    final uid = _authProvider?.user?.uid;
+    if (uid == null) {
+      _errorMessage = 'Please sign in again to continue.';
+      notifyListeners();
+      return false;
+    }
+    _wearingSession = true;
+    notifyListeners();
+
+    await startBaseline();
+    await _sessionProvider?.startSession(uid: uid, deviceId: AppConfig.eogDeviceId);
+
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(AppConfig.eogPollInterval, (_) {
+      refreshLatestFromEogServer(silent: true);
+    });
+    await refreshLatestFromEogServer(silent: true);
+    return true;
+  }
+
+  /// Ends the current wearing session: stops polling and closes the
+  /// Firestore history session. Does not touch the device's server-side
+  /// claim — the next "Start wearing session" (by anyone) reclaims it.
+  Future<void> stopWearingSession() async {
+    if (!_wearingSession) return;
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _wearingSession = false;
+    await _sessionProvider?.stopSession();
+    notifyListeners();
+  }
+
+  Future<void> _endSessionClaimedByOther() async {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _wearingSession = false;
+    _latestResult = null;
+    _eogSignal = const <double>[];
+    _adcMin = null;
+    _adcMax = null;
+    _isLoading = false;
+    await _sessionProvider?.stopSession(status: SessionStatus.interrupted);
+    showAppSnackBar(
+      'Session ended — the glasses were claimed by another account.',
+      isError: true,
+    );
+    notifyListeners();
+  }
+
   Future<void> startBaseline() async {
     if (!_repository.isEogServerConfigured || _baselineRunning) return;
     _baselineError = null;
     notifyListeners();
     try {
-      await _repository.startEogBaseline();
+      final idToken = await _tryGetIdToken();
+      await _repository.startEogBaseline(idToken: idToken);
       _baselineRunning = true;
       _baselineCollected = 0;
       _baselineTotal = 120;
@@ -347,7 +426,8 @@ class PredictionProvider extends ChangeNotifier {
 
   Future<void> _refreshBaselineStatus() async {
     try {
-      final status = await _repository.getEogBaselineStatus();
+      final idToken = await _tryGetIdToken();
+      final status = await _repository.getEogBaselineStatus(idToken: idToken);
       _baselineRunning = status['running'] == true;
       _baselineCollected = (status['collected_s'] as num?)?.toDouble() ?? 0;
       _baselineTotal = (status['total_s'] as num?)?.toDouble() ?? 120;
@@ -368,7 +448,8 @@ class PredictionProvider extends ChangeNotifier {
 
   Future<void> startRecording(String label) async {
     try {
-      await _repository.startEogRecording(label);
+      final idToken = await _tryGetIdToken();
+      await _repository.startEogRecording(label, idToken: idToken);
       _recording = true;
       _recordingLabel = label;
       _recordingSeconds = 0;
@@ -378,7 +459,8 @@ class PredictionProvider extends ChangeNotifier {
 
   Future<void> stopRecording() async {
     try {
-      await _repository.stopEogRecording();
+      final idToken = await _tryGetIdToken();
+      await _repository.stopEogRecording(idToken: idToken);
       _recording = false;
       notifyListeners();
     } catch (_) {}
@@ -395,7 +477,8 @@ class PredictionProvider extends ChangeNotifier {
           : null;
     } catch (_) {}
     try {
-      final recording = await _repository.getEogRecordingStatus();
+      final idToken = await _tryGetIdToken();
+      final recording = await _repository.getEogRecordingStatus(idToken: idToken);
       _recording = recording['recording'] == true;
       final current = recording['current'];
       if (current is Map) {

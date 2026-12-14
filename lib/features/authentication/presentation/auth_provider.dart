@@ -37,6 +37,18 @@ class AuthProvider extends ChangeNotifier {
 
   Stream<User?> get authStateChanges => _authRepository.authStateChanges;
 
+  /// Firebase ID token for the signed-in user, used to authenticate requests
+  /// to the EOG server (`Authorization: Bearer <token>`) instead of sending a
+  /// raw, spoofable uid string. Returns null if nobody is signed in or the
+  /// token could not be fetched.
+  Future<String?> getIdToken({bool forceRefresh = false}) async {
+    try {
+      return await _authRepository.currentUser?.getIdToken(forceRefresh);
+    } catch (_) {
+      return null;
+    }
+  }
+
   UserModel? _authUserFallback({String? uid}) {
     final authUser = _authRepository.currentUser;
     if (authUser == null) return null;

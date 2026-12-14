@@ -178,7 +178,9 @@ class _LiveStatusCard extends StatelessWidget {
     final recording = provider.recording;
     final baseline = provider.baselineRunning;
     final calibration = provider.calibrationRunning;
-    if (!recording && !baseline && !calibration) return const SizedBox.shrink();
+    if (!recording && !baseline && !calibration) {
+      return const SizedBox.shrink();
+    }
 
     final String title;
     final String subtitle;

@@ -80,6 +80,37 @@ X-API-Key: choose-a-secret
 
 The prediction provider starts polling automatically. The **Run analysis** button becomes a manual refresh button for the latest server result. The existing direct `/v1/predict` prototype remains available when `EOG_SERVER_URL` is empty.
 
+## 4. Per-user ownership (`X-User-Id`)
+
+Resources on the EOG server are keyed by **(device, user)** instead of the
+device alone, so one account never inherits another account's baseline or
+recordings.
+
+- The Flutter app sends the signed-in Firebase uid as an `X-User-Id` header on
+  every baseline and recording call (`/baseline/*`, `/record/*`). The ESP32
+  sketch is unchanged — it only streams raw signal.
+- Baselines are stored as `baselines/{device}_{uid}.json`; recordings as
+  `recordings/{device}_{uid}_{label}_{timestamp}.csv`.
+- **Single active user per device (last claim wins):** recording a baseline
+  claims the device. The server tracks `active_uid` per device, live
+  predictions use that user's baseline, and `GET /latest/{device}` returns
+  `active_uid` with every response.
+- The app validates `active_uid` against the signed-in user and **discards
+  foreign results**, showing a banner instead:
+  *"Device in use by another account — record a baseline to take over."*
+  Nothing is deleted; the other account's data stays intact in Firestore
+  (`users/{uid}/...`) and on the server.
+- The `/view` web page sends `X-User-Id: web`.
+
+Migration: a pre-existing device-wide `baselines/{device}.json` keeps working
+as a fallback until the first person records a baseline with the new app;
+after that it is ignored. Recording files without a uid in the name are old
+format and unaffected.
+
+**Both sides must be updated together:** deploy the new `server.py`, then
+rebuild the APK (the old build does not send `X-User-Id`, so baseline/record
+calls will be rejected with HTTP 400).
+
 ## Important prototype security note
 
 `EOG_API_KEY` is compiled into the Flutter client and can be extracted from a released mobile application. This is acceptable only for a controlled prototype on a trusted network. For production, put an authenticated gateway in front of `server.py` and issue short-lived user tokens instead of shipping a shared server secret.

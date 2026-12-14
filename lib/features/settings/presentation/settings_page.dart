@@ -12,6 +12,7 @@ import '../data/user_preferences.dart';
 import 'account_info_page.dart';
 import 'device_help_page.dart';
 import 'privacy_page.dart';
+import 'research_tools_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -138,6 +139,15 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: 'How to pair and troubleshoot your ESP32 device',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const DeviceHelpPage()),
+              ),
+            ),
+          if (AppConfig.eogServerBaseUrl.isNotEmpty)
+            _SettingsTile(
+              icon: Icons.science_outlined,
+              title: 'Research tools',
+              subtitle: 'Gain calibration and RESTED/TIRED training recordings',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ResearchToolsPage()),
               ),
             ),
           _SettingsTile(

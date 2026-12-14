@@ -89,11 +89,11 @@ class PredictionRepository {
   Future<Map<String, dynamic>> getEogRawInfo({String deviceId = AppConfig.eogDeviceId}) =>
       _apiClient.getEogRawSignal(deviceId: deviceId);
 
-  Future<Map<String, dynamic>> startEogBaseline({String deviceId = AppConfig.eogDeviceId}) =>
-      _apiClient.startEogBaseline(deviceId: deviceId);
+  Future<Map<String, dynamic>> startEogBaseline({String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _apiClient.startEogBaseline(deviceId: deviceId, idToken: idToken);
 
-  Future<Map<String, dynamic>> getEogBaselineStatus({String deviceId = AppConfig.eogDeviceId}) =>
-      _apiClient.getEogBaselineStatus(deviceId: deviceId);
+  Future<Map<String, dynamic>> getEogBaselineStatus({String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _apiClient.getEogBaselineStatus(deviceId: deviceId, idToken: idToken);
 
   Future<Map<String, dynamic>> startEogCalibration({String deviceId = AppConfig.eogDeviceId}) =>
       _apiClient.startEogCalibration(deviceId: deviceId);
@@ -101,14 +101,14 @@ class PredictionRepository {
   Future<Map<String, dynamic>> getEogCalibrationStatus({String deviceId = AppConfig.eogDeviceId}) =>
       _apiClient.getEogCalibrationStatus(deviceId: deviceId);
 
-  Future<Map<String, dynamic>> startEogRecording(String label, {String deviceId = AppConfig.eogDeviceId}) =>
-      _apiClient.startEogRecording(label, deviceId: deviceId);
+  Future<Map<String, dynamic>> startEogRecording(String label, {String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _apiClient.startEogRecording(label, deviceId: deviceId, idToken: idToken);
 
-  Future<Map<String, dynamic>> stopEogRecording({String deviceId = AppConfig.eogDeviceId}) =>
-      _apiClient.stopEogRecording(deviceId: deviceId);
+  Future<Map<String, dynamic>> stopEogRecording({String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _apiClient.stopEogRecording(deviceId: deviceId, idToken: idToken);
 
-  Future<Map<String, dynamic>> getEogRecordingStatus({String deviceId = AppConfig.eogDeviceId}) =>
-      _apiClient.getEogRecordingStatus(deviceId: deviceId);
+  Future<Map<String, dynamic>> getEogRecordingStatus({String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _apiClient.getEogRecordingStatus(deviceId: deviceId, idToken: idToken);
 
   bool get isEogServerConfigured => _apiClient.isEogServerConfigured;
 

@@ -44,22 +44,39 @@ class PredictionPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.screenPadding),
               children: [
-                _AnalyzeCard(provider: provider),
-                const SizedBox(height: AppSpacing.lg),
-                if (provider.isLoading) ...[
-                  const _LoadingCard(),
+                if (provider.isEogServerMode) ...[
+                  // One action: claim the device, record a fresh baseline,
+                  // then show live results until the user stops. Starting a
+                  // session always takes the device over from whoever had it
+                  // — there is no separate "take over" banner/flow anymore.
+                  _SessionControlCard(provider: provider),
                   const SizedBox(height: AppSpacing.lg),
+                  if (provider.isWearingSession) ...[
+                    if (provider.isLoading) ...[
+                      const _LoadingCard(),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
+                    if (provider.latestResult != null)
+                      _ResultCard(result: provider.latestResult!)
+                    else if (!provider.isLoading && provider.errorMessage == null)
+                      const _EmptyResultCard(),
+                    const SizedBox(height: AppSpacing.lg),
+                    _EogSignalCard(values: provider.eogSignal),
+                    const SizedBox(height: AppSpacing.lg),
+                    _ServerDashboardCard(provider: provider),
+                  ],
+                ] else ...[
+                  _AnalyzeCard(provider: provider),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (provider.isLoading) ...[
+                    const _LoadingCard(),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  if (provider.latestResult != null)
+                    _ResultCard(result: provider.latestResult!)
+                  else if (!provider.isLoading && provider.errorMessage == null)
+                    const _EmptyResultCard(),
                 ],
-                if (provider.latestResult != null)
-                  _ResultCard(result: provider.latestResult!)
-                else if (!provider.isLoading && provider.errorMessage == null)
-                  const _EmptyResultCard(),
-                const SizedBox(height: AppSpacing.lg),
-                _EogSignalCard(values: provider.eogSignal),
-                const SizedBox(height: AppSpacing.lg),
-                _ServerDashboardCard(provider: provider),
-                const SizedBox(height: AppSpacing.lg),
-                _ServerToolsCard(provider: provider),
               ],
             ),
           );
@@ -154,37 +171,9 @@ class _AnalyzeCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            provider.isEogServerMode
-                ? 'Reads the latest 10-second fatigue result calculated by the ESP32 EOG server.'
-                : 'Sends the latest monitoring window to the AI backend for fatigue inference.',
+            'Sends the latest monitoring window to the AI backend for fatigue inference.',
             style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
           ),
-          if (provider.isEogServerMode) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text('Personal baseline', style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface).copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              provider.baselineRunning
-                  ? 'Sit still, keep your eyes open and blink normally.'
-                  : 'Run the baseline for 2 minutes before the first use.',
-              style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            if (provider.baselineRunning) ...[
-              LinearProgressIndicator(value: (provider.baselineCollected / provider.baselineTotal).clamp(0.0, 1.0)),
-              const SizedBox(height: AppSpacing.xs),
-              Text('${provider.baselineCollected.toStringAsFixed(0)} / ${provider.baselineTotal.toStringAsFixed(0)} seconds', style: AppTypography.caption(color: AppColors.secondary50)),
-            ] else
-              OutlinedButton.icon(
-                onPressed: provider.startBaseline,
-                icon: const Icon(Icons.timer_outlined),
-                label: const Text('Start baseline (2 min)'),
-              ),
-            if (provider.baselineError != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(provider.baselineError!, style: AppTypography.caption(color: AppColors.errorText)),
-            ],
-          ],
           if (reason != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -192,6 +181,81 @@ class _AnalyzeCard extends StatelessWidget {
               style: AppTypography.caption(color: AppColors.warningText),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The one action that puts the glasses "in use": claims the device as this
+/// signed-in user (taking it over from anyone else, "last claim wins"),
+/// records a fresh personal baseline, then starts live polling until the
+/// user taps Stop. Replaces the old separate Baseline button + silent
+/// background polling + a persistent "device in use by another account"
+/// banner that kept nagging a user who was no longer even looking at results.
+class _SessionControlCard extends StatelessWidget {
+  final PredictionProvider provider;
+  const _SessionControlCard({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final wearing = provider.isWearingSession;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: theme.colorScheme.outline),
+        boxShadow: AppShadows.soft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            wearing ? 'Wearing session active' : 'Put the glasses on',
+            style: AppTypography.heading3(color: theme.colorScheme.onSurface),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            wearing
+                ? 'Recording your personal baseline, then live fatigue results until you stop.'
+                : 'Starts with a 2-minute personal baseline, then shows live results from the EOG server until you stop. Starting a session always takes the glasses over, even if someone else was using them.',
+            style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          if (wearing && provider.baselineRunning) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Recording baseline — sit still, keep your eyes open, blink normally.',
+              style: AppTypography.caption(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            LinearProgressIndicator(value: (provider.baselineCollected / provider.baselineTotal).clamp(0.0, 1.0)),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '${provider.baselineCollected.toStringAsFixed(0)} / ${provider.baselineTotal.toStringAsFixed(0)} seconds',
+              style: AppTypography.caption(color: AppColors.secondary50),
+            ),
+          ],
+          if (provider.baselineError != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(provider.baselineError!, style: AppTypography.caption(color: AppColors.errorText)),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: wearing
+                ? OutlinedButton.icon(
+                    onPressed: provider.stopWearingSession,
+                    icon: const Icon(Icons.stop_circle_outlined),
+                    label: const Text('Stop session'),
+                  )
+                : ElevatedButton.icon(
+                    onPressed: provider.startWearingSession,
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('Start wearing session'),
+                  ),
+          ),
         ],
       ),
     );
@@ -457,9 +521,14 @@ class _ServerMetric extends StatelessWidget {
   }
 }
 
-class _ServerToolsCard extends StatelessWidget {
+/// Gain calibration and RESTED/TIRED training-data capture. Not part of the
+/// everyday "wear the glasses, see results" flow, so this card lives on the
+/// Settings "Research tools" screen (settings_page.dart), not on the results
+/// page where a normal user would otherwise see training controls that have
+/// no effect on their own live results.
+class ServerToolsCard extends StatelessWidget {
   final PredictionProvider provider;
-  const _ServerToolsCard({required this.provider});
+  const ServerToolsCard({super.key, required this.provider});
 
   @override
   Widget build(BuildContext context) {

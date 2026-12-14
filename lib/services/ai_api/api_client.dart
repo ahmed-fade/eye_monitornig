@@ -44,18 +44,18 @@ class AiApiClient {
     return _getEog(uri);
   }
 
-  Future<Map<String, dynamic>> startEogBaseline({String deviceId = AppConfig.eogDeviceId}) async {
+  Future<Map<String, dynamic>> startEogBaseline({String deviceId = AppConfig.eogDeviceId, String? idToken}) async {
     final uri = Uri.parse(
       '${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/baseline/$deviceId/start',
     );
-    return _postEog(uri, const <String, dynamic>{});
+    return _postEog(uri, const <String, dynamic>{}, idToken: idToken);
   }
 
-  Future<Map<String, dynamic>> getEogBaselineStatus({String deviceId = AppConfig.eogDeviceId}) async {
+  Future<Map<String, dynamic>> getEogBaselineStatus({String deviceId = AppConfig.eogDeviceId, String? idToken}) async {
     final uri = Uri.parse(
       '${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/baseline/$deviceId',
     );
-    return _getEog(uri);
+    return _getEog(uri, idToken: idToken);
   }
 
   Future<Map<String, dynamic>> startEogCalibration({String deviceId = AppConfig.eogDeviceId}) =>
@@ -64,14 +64,14 @@ class AiApiClient {
   Future<Map<String, dynamic>> getEogCalibrationStatus({String deviceId = AppConfig.eogDeviceId}) =>
       _getEog(Uri.parse('${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/calibrate/$deviceId'));
 
-  Future<Map<String, dynamic>> startEogRecording(String label, {String deviceId = AppConfig.eogDeviceId}) =>
-      _postEog(Uri.parse('${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/record/$deviceId/start?label=$label'), const <String, dynamic>{});
+  Future<Map<String, dynamic>> startEogRecording(String label, {String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _postEog(Uri.parse('${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/record/$deviceId/start?label=$label'), const <String, dynamic>{}, idToken: idToken);
 
-  Future<Map<String, dynamic>> stopEogRecording({String deviceId = AppConfig.eogDeviceId}) =>
-      _postEog(Uri.parse('${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/record/$deviceId/stop'), const <String, dynamic>{});
+  Future<Map<String, dynamic>> stopEogRecording({String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _postEog(Uri.parse('${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/record/$deviceId/stop'), const <String, dynamic>{}, idToken: idToken);
 
-  Future<Map<String, dynamic>> getEogRecordingStatus({String deviceId = AppConfig.eogDeviceId}) =>
-      _getEog(Uri.parse('${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/record/$deviceId'));
+  Future<Map<String, dynamic>> getEogRecordingStatus({String deviceId = AppConfig.eogDeviceId, String? idToken}) =>
+      _getEog(Uri.parse('${AppConfig.eogServerBaseUrl.replaceAll(RegExp(r'/$'), '')}/record/$deviceId'), idToken: idToken);
 
   Future<PredictionResult> predictFromWindow({
     required List<double> samples,
@@ -124,11 +124,11 @@ class AiApiClient {
     }, tag: 'API_GET');
   }
 
-  Future<Map<String, dynamic>> _getEog(Uri uri) async {
+  Future<Map<String, dynamic>> _getEog(Uri uri, {String? idToken}) async {
     return _withRetry(() async {
       try {
         final res = await _http
-            .get(uri, headers: _eogHeaders())
+            .get(uri, headers: _eogHeaders(idToken))
             .timeout(_timeout);
         return _decodeResponse(res);
       } on TimeoutException {
@@ -171,11 +171,11 @@ class AiApiClient {
     }, tag: 'API_POST');
   }
 
-  Future<Map<String, dynamic>> _postEog(Uri uri, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> _postEog(Uri uri, Map<String, dynamic> body, {String? idToken}) async {
     return _withRetry(() async {
       try {
         final res = await _http
-            .post(uri, headers: {..._eogHeaders(), 'Content-Type': 'application/json'}, body: jsonEncode(body))
+            .post(uri, headers: {..._eogHeaders(idToken), 'Content-Type': 'application/json'}, body: jsonEncode(body))
             .timeout(_timeout);
         return _decodeResponse(res);
       } on TimeoutException {
@@ -218,9 +218,13 @@ class AiApiClient {
     return headers;
   }
 
-  Map<String, String> _eogHeaders() {
+  /// [idToken] is the signed-in user's Firebase ID token, verified by the
+  /// server (Authorization: Bearer). This replaces the old X-User-Id header,
+  /// which the server could not verify and any client could spoof.
+  Map<String, String> _eogHeaders([String? idToken]) {
     return {
       'Accept': 'application/json',
+      if (idToken != null && idToken.isNotEmpty) 'Authorization': 'Bearer $idToken',
       if (AppConfig.eogApiKey.isNotEmpty) 'X-API-Key': AppConfig.eogApiKey,
     };
   }
