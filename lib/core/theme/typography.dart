@@ -6,22 +6,30 @@ class AppTypography {
   AppTypography._();
 
   static const String fontFamily = 'Plus Jakarta Sans';
+  static const String headingFontFamily = 'Sora';
 
-  static TextStyle heading1({Color? color}) => GoogleFonts.plusJakartaSans(
+  static TextStyle display({Color? color}) => GoogleFonts.sora(
+        fontSize: 34,
+        height: 1.18,
+        fontWeight: FontWeight.w700,
+        color: color,
+      );
+
+  static TextStyle heading1({Color? color}) => GoogleFonts.sora(
         fontSize: 28,
         height: 1.3,
         fontWeight: FontWeight.w700,
         color: color,
       );
 
-  static TextStyle heading2({Color? color}) => GoogleFonts.plusJakartaSans(
+  static TextStyle heading2({Color? color}) => GoogleFonts.sora(
         fontSize: 22,
         height: 1.35,
         fontWeight: FontWeight.w600,
         color: color,
       );
 
-  static TextStyle heading3({Color? color}) => GoogleFonts.plusJakartaSans(
+  static TextStyle heading3({Color? color}) => GoogleFonts.sora(
         fontSize: 19,
         height: 1.4,
         fontWeight: FontWeight.w600,

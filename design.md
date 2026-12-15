@@ -1,3 +1,208 @@
+# Design System — "Signal" (2026-12-15)
+
+Visual direction: a blend of a clinical/editorial look (deep teal→indigo gradients, confident oversized headlines, data shown as gauges/sliders, generous white space) and enough warmth (a bold amber/coral accent, softer rounded cards) that it doesn't read cold. This is an EOG eye-fatigue monitoring app, so the hero graphic and data visuals are built around *signal* (an eye whose iris is a waveform), not stock eye-exam or anatomy imagery. This file is the single source of truth. Follow it exactly. The previous Posify-inspired green/teal kit is kept further down, commented out, for rollback only — do not follow it.
+
+## 0. Information architecture notes
+
+The router (`core/router/app_router.dart`) supports two hardware modes depending on whether `AppConfig.eogServerBaseUrl` is set:
+- **Server mode** (glasses push over WiFi to `server.py`): nav is Home / Live / History / Settings. There is no Device or Monitoring tab — the whole session (baseline → record → results) happens on the Predictions page.
+- **BLE mode** (direct Bluetooth, mock or real): nav is Home / Device / Monitor / Results / History / Settings.
+
+Rule going forward: **every call-to-action must be mode-aware**. Never point a button at `AppRoutes.monitoring` or `AppRoutes.device` unless BLE mode is active (`AppConfig.eogServerBaseUrl.isEmpty`); in server mode, the equivalent action goes to `AppRoutes.serverDashboard`. This was a real bug in the old dashboard ("Start session" always opened the BLE-only Monitoring page, which isn't reachable from server mode's nav bar) and must not be reintroduced.
+
+## 1. Color System
+
+### 1.1 Brand accent (warm — primary actions, active icons, links)
+
+| Token | Shade | Hex | Usage |
+|-------|-------|-----|-------|
+| primary-0 | Lightest peach tint | `#FFF3E8` | Tinted backgrounds, success-adjacent banners |
+| primary-25 | Very light | `#FFE4CC` | Hover background for light elements |
+| primary-50 | Light | `#FFCB99` | Disabled/soft accents, chips |
+| primary-100 | Medium light | `#FFAD66` | Secondary highlights, illustration mid-tone |
+| primary-200 | Medium | `#FF8F3D` | Button hover |
+| primary-300 | Brand accent | `#E8622A` | Default buttons, active icons, links |
+| pressed-primary | Pressed | `#C9501E` | Button pressed state |
+
+### 1.2 Brand gradient (deep teal → indigo — hero banners, splash, nav bar, dark surfaces)
+
+| Token | Shade | Hex | Usage |
+|-------|-------|-----|-------|
+| secondary-0 | Lightest | `#E3F2F3` | Card backgrounds, dividers |
+| secondary-25 | Very light | `#C3E4E6` | Borders, input outlines |
+| secondary-50 | Light | `#8FC9CD` | Placeholder text, inactive icons |
+| secondary-100 | Medium | `#4FA3AA` | Secondary text on light, illustration accents |
+| secondary-200 | Dark | `#1C7D85` | Secondary buttons, headings on light |
+| secondary-300 | Darkest teal | `#0B2A33` | Dark surfaces, nav bar pill, hero gradient end (near) |
+| hero-start | Gradient stop | `#0B1F3A` | Hero banner gradient, top-left stop |
+| hero-end | Gradient stop | `#0F8B9E` | Hero banner gradient, bottom-right stop |
+
+Hero gradient = `LinearGradient(begin: topLeft, end: bottomRight, colors: [hero-start, hero-end])`. Use it behind the eye/waveform illustration on the dashboard header, splash, and the auth brand panel — never as a full-page background (it's a banner/panel treatment, not a wallpaper).
+
+### 1.3 Greyscale (slightly cool-tinted, not pure neutral)
+
+| Token | Hex | Usage |
+|-------|-----|-------|
+| grey-0 | `#FFFFFF` | Card/surface |
+| grey-50 | `#F6F8FA` | App background (light mode) |
+| grey-100 | `#EDEFF2` | Section backgrounds |
+| grey-200 | `#DADFE3` | Borders |
+| grey-400 | `#99A1AC` | Muted text |
+| grey-600 | `#56606E` | Body text (secondary) |
+| grey-800 | `#202833` | Body text (primary) |
+| grey-900 | `#0B1324` | Headings, dark pills |
+
+### 1.4 Status colors (decoupled from brand accent so they never clash with it)
+
+| Status | Background | Text |
+|--------|------------|------|
+| Success / Ready | `#DCFCE8` | `#16A34A` |
+| Warning / In progress | `#FEF3C7` | `#CA8A04` |
+| Error | `#FDE8E8` | `#DC2626` |
+| Info | `#E6F0FF` | `#2563EB` |
+
+### 1.5 Dark Mode
+
+| Role | Hex |
+|------|-----|
+| Background | `#0B1220` |
+| Surface / cards | `#141B2E` |
+| Border | `#28334A` |
+| Primary text | `#FFFFFF` |
+| Secondary text | `#A8B3C4` |
+| Brand accent | `#FF8F3D` (lighter than light-mode `#E8622A` for contrast on dark) |
+
+**Rules**: Support light and dark mode from day one. Use tokens, never hard-coded hex values in components.
+
+## 2. Typography
+
+Headings: **Sora** (Google Fonts) — more character than a plain grotesque, reads confident/editorial at large sizes. Body/UI text: **Plus Jakarta Sans** (unchanged) for readability at small sizes.
+
+Weights: Regular 400, Medium 500, SemiBold 600, Bold 700.
+
+| Style | Font | Size / Line height | Weight |
+|-------|------|--------------------|--------|
+| Display (hero headline only) | Sora | 34 / 40 | Bold |
+| Heading 1 | Sora | 28 / 36 | Bold |
+| Heading 2 | Sora | 22 / 30 | SemiBold |
+| Heading 3 | Sora | 19 / 27 | SemiBold |
+| Body Large | Plus Jakarta Sans | 16 / 24 | Medium |
+| Body | Plus Jakarta Sans | 15 / 22 | Regular |
+| Caption | Plus Jakarta Sans | 13 / 18 | Regular |
+
+Headings use grey-900 (light mode) or white (dark mode). Body text uses grey-800 / grey-600. Headers must be clearly larger than body text, but avoid oversized text centred in the middle of a screen (use Heading 2 for centred page headers).
+
+## 3. Spacing, Radius, Borders
+
+Unchanged from before — spacing scale (4px base): **4, 8, 12, 16, 20, 24, 32, 40, 48 px**. Default screen side paddings: 16px. Gap between cards: 12px.
+
+### Border radius
+
+| Element | Radius |
+|---------|--------|
+| Buttons, chips, search bar, tab/nav bar | Fully rounded (pill): `9999px` |
+| Cards, list items | `16px` |
+| Hero banner panel | `24px` |
+| Images inside cards | `16px` |
+| Bottom sheets / modals | `24px` top corners |
+
+### Borders & Shadows
+
+`1px solid secondary-25` (light) or `#28334A` (dark). Soft shadows only, e.g. `0 4px 16px rgba(0,0,0,0.06)`.
+
+## 4. Hero illustration
+
+Two hero treatments are in use, by design, for different screens:
+
+### 4.1 Photo hero (dashboard) — current
+
+The dashboard's hero is the project owner's reference eye photo (`assets/images/eye_hero.png`) as a full-bleed backdrop behind the greeting/headline/CTA, clipped with a gentle wave along the bottom edge (`_WaveClipper` in `dashboard_page.dart`) so the panel blends into the page instead of ending in a hard rectangle, with a teal→indigo gradient scrim over it for legible white text. Two stat tiles (`_HeroStatTiles`) float half-overlapping the wave's bottom edge. This replaced the earlier vector-only hero because the project owner specifically asked for this photo as the dashboard's background.
+
+**Asset provenance caveat**: `eye_hero.png` was supplied by the project owner as visual reference (it appears to be a crop from a third-party UI-kit/portfolio mockup), not drawn for this app. Fine for this academic prototype; swap it for a properly licensed or original image before any public/commercial release.
+
+### 4.2 Vector "Signal Eye" (other screens, no photo supplied)
+
+`shared/widgets/signal_eye.dart` — a custom-drawn (CustomPainter, no image assets) almond eye whose iris is rendered as a radial EOG waveform: concentric rings plus a live-looking trace arcing through the iris, in the hero gradient colors with a white sclera. Use this on screens where no reference photo exists (splash, auth) — it signals "this reads your signal" rather than "this is a vision test" without needing an image asset.
+
+Variants: **Hero size** (full detail, animated trace, respects reduced-motion) and **Mark size** (same scale as `AppLogo`, simplified, static).
+
+Both live in `shared/widgets/` alongside `app_logo.dart`. `AppLogo`'s small eye-blink mark remains the literal app icon/logo everywhere (top-left of the dashboard hero, nav, etc.) regardless of which hero treatment a screen uses.
+
+## 5. Data display — gauges over plain rows
+
+Per-metric data (blink rate, signal quality, fatigue level, baseline freshness, dryness/strain-equivalent readings) is shown as a labelled horizontal gauge: label + current-state word on one line (e.g. "Signal quality — Good"), a filled track below it, min/max implicit. This replaces plain icon+text rows for anything that is fundamentally a measurement. Plain label/value rows (`LabelValueRow`) remain correct for non-measurement facts (name, age, country, device ID, timestamps).
+
+## 6. Buttons
+
+### 6.1 Shape (the "bowl" shape)
+
+All buttons are pill-shaped: `border-radius: 9999px`. No square or slightly rounded buttons anywhere in the app.
+
+- **Height**: 48px (large/default), 40px (medium), 32px (small).
+- **Horizontal padding**: 24px (large), 16px (medium), 12px (small).
+- **Icon-only buttons**: perfect circle, 40-44px.
+- **Text**: Plus Jakarta Sans SemiBold, 14-16px, centered.
+- **Icon + label gap**: 8px.
+
+### 6.2 Variants and states
+
+#### Primary button
+
+| State | Background | Text |
+|-------|------------|------|
+| Default | primary-300 `#E8622A` | White |
+| Hover | primary-200 `#FF8F3D` | White |
+| Pressed | pressed-primary `#C9501E` | White |
+| Disabled | primary-50 `#FFCB99` | White at 70% |
+
+#### Secondary (dark pill)
+
+| State | Background | Text |
+|-------|------------|------|
+| Default | grey-900 `#0B1324` | White |
+| Hover | secondary-200 `#1C7D85` | White |
+| Pressed | secondary-300 `#0B2A33` | White |
+
+#### Outline / Ghost
+
+| State | Background | Border | Text |
+|-------|------------|--------|------|
+| Default | Transparent | secondary-25 | grey-900 |
+| Hover | primary-0 `#FFF3E8` | primary-300 | primary-300 |
+| Pressed | primary-25 | primary-300 | primary-300 |
+
+### 6.3 Hover behavior rules
+
+- Hover must change the background color only, never size or layout.
+- Transition: `background-color 200ms ease-in-out`.
+- Mobile touch has no hover; apply the pressed color during touch, default on release.
+
+## 7. Scroll Reveal (Progressive Content Loading)
+
+Unchanged from before: fade+slide-up on first viewport entry, 80ms stagger (max 5 per group), 400ms ease-out, once only, respects reduced motion. See `shared/widgets/scroll_reveal.dart`.
+
+## 8. Component Notes
+
+- **Cards**: white (grey-0) surface, 16px radius, 12-16px padding, soft border.
+- **Hero banner**: full-width panel with a wave-clipped bottom edge (see 4.1) on the dashboard; a plain 24px-radius gradient panel (see 4.2) on screens without a photo asset. Display/heading-1 text in white, used once per screen, never full-bleed behind body content below the fold.
+- **Floating stat tiles**: 1-2 compact white tiles (icon + label + bold value, soft shadow, no border) positioned half-overlapping the hero's bottom edge via a `Stack` + `Positioned`, for a quick-glance read before the detailed gauge card below. See `_HeroStatTiles` / `_StatTile` in `dashboard_page.dart`.
+- **Shortcuts rail**: a horizontal `ListView` of circular icon buttons (56px, primary-0 tint, primary-300 icon) with a caption label beneath, for frequent single-tap navigation — used in place of the old bordered-card grid, which read as flat and boxy. See `_ShortcutsRail` / `_ShortcutButton`.
+- **Bottom navigation**: floating dark pill (grey-900 / secondary-300), 64px height, 16px margin from edges. Active item is a primary-300 (amber) pill with icon + label; inactive items are icon-only in grey-400.
+- **Metric gauges**: see section 5; used for the detailed per-metric card below the hero, distinct from the floating stat tiles above.
+- **Icons**: outline style, 24px, 1.5px stroke, color grey-800 (inactive) or primary-300 (active).
+
+## 9. General Rules
+
+- Use design tokens for every color, size, and radius. No magic numbers.
+- Every interactive element needs default, hover/pressed, focus, and disabled states.
+- Text contrast must meet WCAG AA (4.5:1 for body text).
+- Minimum touch target: 44x44px.
+- Keep layouts clean with generous whitespace; the brand accent is used sparingly for actions and highlights, the hero gradient only for the one banner per screen.
+
+---
+
+<!-- Previous design system (Posify-inspired green/teal kit) — kept for rollback only, not in effect.
+
 # Design System
 
 Visual direction inspired by the Posify Mobile UI Kit: a fresh green brand, soft teal-grey neutrals, rounded surfaces, and a clean sans-serif. This file is the single source of truth for colors, typography, spacing, buttons, and scroll behavior. Follow it exactly.
@@ -195,3 +400,6 @@ Use `VisibilityDetector` (or a `ListView.builder`) with `AnimatedOpacity` + `Ani
 - Text contrast must meet WCAG AA (4.5:1 for body text). White on `#22C55E` is borderline for small text, so use SemiBold/Bold at 14px or larger.
 - Minimum touch target: 44x44px.
 - Keep layouts clean with generous whitespace; the green brand color is used sparingly for actions and highlights.
+
+-->
+
