@@ -13,6 +13,8 @@ import '../../history/data/session_repository.dart';
 import '../../history/presentation/session_provider.dart';
 import '../../monitoring/presentation/monitoring_provider.dart';
 import '../data/prediction_repository.dart';
+import '../domain/fatigue_label.dart';
+import '../setup/signal_health.dart';
 import '../../../services/notifications/notification_service.dart';
 
 class PredictionProvider extends ChangeNotifier {
@@ -66,6 +68,7 @@ class PredictionProvider extends ChangeNotifier {
   String? _errorMessage;
   bool _isLoading = false;
   bool _wearingSession = false;
+  bool _isStarting = false;
 
   PredictionResult? get latestResult => _latestResult;
   List<double> get eogSignal => _eogSignal;
@@ -95,6 +98,7 @@ class PredictionProvider extends ChangeNotifier {
   /// claims the device out from under them. Live polling only runs while
   /// this is true, so an idle user is never shown another account's data.
   bool get isWearingSession => _wearingSession;
+  bool get isStarting => _isStarting;
 
   int get requiredSamples =>
       (_monitoringProvider.buffer.sampleRateHz *
@@ -331,9 +335,7 @@ class PredictionProvider extends ChangeNotifier {
   Future<void> _notifyIfNeeded(PredictionResult result) async {
     final prediction = result.prediction.toLowerCase();
     final poorSignal = result.qualityStatus == 'poor' || prediction.contains('bad signal');
-    final fatigue = prediction.contains('fatigue') ||
-        prediction.contains('tired') ||
-        prediction.contains('drowsy');
+    final fatigue = fatigueStateOf(prediction) == FatigueState.fatigued;
     final resultKey = 'alert-${result.createdAt.millisecondsSinceEpoch}';
     if (poorSignal) {
       await NotificationService.instance.showEogAlert(
@@ -357,19 +359,29 @@ class PredictionProvider extends ChangeNotifier {
   /// Firestore history session. This single action replaces separately
   /// tapping Baseline, then Start session, then waiting for polling to
   /// "just happen" in the background.
-  Future<bool> startWearingSession() async {
-    if (!_repository.isEogServerConfigured || _wearingSession) return false;
+  Future<bool> startWearingSession({bool withBaseline = true}) async {
+    if (!_repository.isEogServerConfigured || _wearingSession || _isStarting) return false;
     final uid = _authProvider?.user?.uid;
     if (uid == null) {
       _errorMessage = 'Please sign in again to continue.';
       notifyListeners();
       return false;
     }
-    _wearingSession = true;
+    _baselineError = null;
+    _latestResult = null;
+    _isStarting = true;
     notifyListeners();
-
-    await startBaseline();
-    await _sessionProvider?.startSession(uid: uid, deviceId: AppConfig.eogDeviceId);
+    try {
+      if (withBaseline) {
+        await startBaseline();
+        if (!_baselineRunning) return false;
+      }
+      await _sessionProvider?.startSession(uid: uid, deviceId: AppConfig.eogDeviceId);
+      _wearingSession = true;
+    } finally {
+      _isStarting = false;
+      notifyListeners();
+    }
 
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(AppConfig.eogPollInterval, (_) {
@@ -418,8 +430,9 @@ class PredictionProvider extends ChangeNotifier {
       _baselineRunning = true;
       _baselineCollected = 0;
       _baselineTotal = 120;
-    } catch (_) {
-      _baselineError = 'Could not start the baseline. Make sure the ESP32 is sending data.';
+    } catch (e) {
+      final why = SignalHealth.fromError(e);
+      _baselineError = '${why.title}. ${why.message}';
     }
     notifyListeners();
   }
@@ -431,7 +444,9 @@ class PredictionProvider extends ChangeNotifier {
       _baselineRunning = status['running'] == true;
       _baselineCollected = (status['collected_s'] as num?)?.toDouble() ?? 0;
       _baselineTotal = (status['total_s'] as num?)?.toDouble() ?? 120;
-      _baselineError = status['error']?.toString();
+      _baselineError = status['error'] == null
+          ? null
+          : "Your baseline was a bit too noisy to use. Stop the session, check the electrodes and let's try again.";
     } catch (_) {
       // Baseline status is optional; prediction and waveform remain usable.
     }

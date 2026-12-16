@@ -26,7 +26,7 @@ class ResearchToolsPage extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
               Text(
-                'For calibrating the device and collecting training data — not needed for everyday monitoring.',
+                'For calibrating the device. Not needed for everyday monitoring. Rested and tired recordings are on the Server tab.',
                 style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: AppSpacing.lg),

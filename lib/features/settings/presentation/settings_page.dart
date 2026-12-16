@@ -145,7 +145,7 @@ class _SettingsPageState extends State<SettingsPage> {
             _SettingsTile(
               icon: Icons.science_outlined,
               title: 'Research tools',
-              subtitle: 'Gain calibration and RESTED/TIRED training recordings',
+              subtitle: 'Gain calibration for the sensor',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ResearchToolsPage()),
               ),

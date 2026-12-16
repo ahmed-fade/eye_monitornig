@@ -15,6 +15,7 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/adaptive_header_row.dart';
 import '../../authentication/presentation/auth_provider.dart';
 import '../data/session_repository.dart';
+import '../../predictions/domain/fatigue_label.dart';
 
 class SessionDetailPage extends StatefulWidget {
   final String sessionId;
@@ -209,15 +210,11 @@ class _PredictionSummaryCard extends StatelessWidget {
     );
   }
 
-  static bool _isFatigued(PredictionResult p) {
-    final v = p.prediction.toLowerCase();
-    return v.contains('fatigue') || v.contains('drowsy') || v.contains('tired');
-  }
+  static bool _isFatigued(PredictionResult p) =>
+      fatigueStateOf(p.prediction) == FatigueState.fatigued;
 
-  static bool _isAlert(PredictionResult p) {
-    final v = p.prediction.toLowerCase();
-    return v.contains('alert') || v.contains('normal') || v.contains('awake');
-  }
+  static bool _isAlert(PredictionResult p) =>
+      fatigueStateOf(p.prediction) == FatigueState.rested;
 }
 
 class _PredictionTrendCard extends StatelessWidget {
@@ -434,12 +431,13 @@ class _PredictionTile extends StatelessWidget {
 
   static (StatusType, String) _statusFor(PredictionResult result) {
     if (result.isInsufficient) return (StatusType.warning, 'Insufficient');
-    final p = result.prediction.toLowerCase();
-    if (p.contains('fatigue') || p.contains('drowsy') || p.contains('tired')) {
-      return (StatusType.error, 'Fatigue');
-    }
-    if (p.contains('alert') || p.contains('normal') || p.contains('awake')) {
-      return (StatusType.success, 'Alert');
+    switch (fatigueStateOf(result.prediction)) {
+      case FatigueState.fatigued:
+        return (StatusType.error, 'Fatigue');
+      case FatigueState.rested:
+        return (StatusType.success, 'Alert');
+      default:
+        break;
     }
     return (StatusType.neutral, 'Result');
   }
