@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../shared/widgets/animated_waveform_background.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
 import 'auth_provider.dart';
@@ -25,6 +26,7 @@ class _AuthPageState extends State<AuthPage> {
   bool _showForgotPassword = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool _showHeroText = false;
 
   @override
   void dispose() {
@@ -194,32 +196,55 @@ class _AuthPageState extends State<AuthPage> {
             return Row(
               children: [
                 Expanded(
-                  child: Container(
-                    color: theme.brightness == Brightness.dark
-                        ? theme.colorScheme.surfaceContainerLow
-                        : AppColors.primary0,
-                    child: Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppSpacing.xxxxxl),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AppLogo.full(size: 96),
-                              const SizedBox(height: AppSpacing.xxl),
-                              Text(
-                                'Track eye activity with confidence.',
-                                textAlign: TextAlign.center,
-                                style: AppTypography.bodyLarge(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                  child: Stack(
+                    children: [
+                      Container(
+                        color: theme.brightness == Brightness.dark
+                            ? theme.colorScheme.surfaceContainerLow
+                            : AppColors.primary0,
+                      ),
+                      const Positioned.fill(child: AnimatedWaveformBackground()),
+                      Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(AppSpacing.xxxxxl),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AppLogo.full(
+                                  size: 96,
+                                  animate: true,
+                                  onComplete: () {
+                                    if (mounted) setState(() => _showHeroText = true);
+                                  },
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: AppSpacing.xxl),
+                                AnimatedSlide(
+                                  offset: _showHeroText
+                                      ? Offset.zero
+                                      : const Offset(0, 0.15),
+                                  duration: const Duration(milliseconds: 500),
+                                  curve: Curves.easeOut,
+                                  child: AnimatedOpacity(
+                                    opacity: _showHeroText ? 1 : 0,
+                                    duration: const Duration(milliseconds: 500),
+                                    curve: Curves.easeOut,
+                                    child: Text(
+                                      'Track eye activity with confidence.',
+                                      textAlign: TextAlign.center,
+                                      style: AppTypography.bodyLarge(
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
                 Expanded(child: form),

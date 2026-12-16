@@ -27,6 +27,7 @@ class AppRadius {
   static const double pill = 9999;
   static const double card = 16;
   static const double image = 16;
+  static const double hero = 24;
   static const double bottomSheet = 24;
   static const double input = 12;
 }

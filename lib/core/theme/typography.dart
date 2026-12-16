@@ -15,6 +15,19 @@ class AppTypography {
         color: color,
       );
 
+  /// A punchy, upbeat headline for a tagline set under an image (e.g. the
+  /// dashboard hero): smaller than [display] so it doesn't compete with
+  /// [heading1], but bold and tightly tracked rather than muted, so it
+  /// still reads as lively, not a quiet caption. Pair with a warm accent
+  /// color on part of the phrase (see dashboard hero) for extra energy.
+  static TextStyle heroTagline({Color? color}) => GoogleFonts.sora(
+        fontSize: 27,
+        height: 1.25,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.3,
+        color: color,
+      );
+
   static TextStyle heading1({Color? color}) => GoogleFonts.sora(
         fontSize: 28,
         height: 1.3,

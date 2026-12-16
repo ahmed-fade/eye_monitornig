@@ -56,6 +56,21 @@ class DashboardPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () => _goStartSession(context),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary300,
+                                foregroundColor: Colors.white,
+                              ),
+                              icon: const Icon(Icons.arrow_forward, size: 18),
+                              label: const Text('Start session'),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const _HeroStatTiles(),
+                          const SizedBox(height: AppSpacing.xxl),
                           Text('Today', style: AppTypography.heading3(color: theme.colorScheme.onSurface)),
                           const SizedBox(height: AppSpacing.md),
                           const _LatestReadingCard(),
@@ -87,31 +102,12 @@ class DashboardPage extends StatelessWidget {
   }
 }
 
-/// Bottom-edge wave, so the photo panel blends into the page instead of
-/// ending in a hard rectangle. See design.md section 4.
-class _WaveClipper extends CustomClipper<Path> {
-  const _WaveClipper();
-
-  @override
-  Path getClip(Size size) {
-    final w = size.width;
-    final h = size.height;
-    return Path()
-      ..lineTo(0, h - 34)
-      ..quadraticBezierTo(w * 0.24, h, w * 0.5, h - 18)
-      ..quadraticBezierTo(w * 0.76, h - 36, w, h - 8)
-      ..lineTo(w, 0)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-/// The dashboard's hero: the project's reference eye photo as a full-bleed
-/// backdrop with a wave-clipped bottom edge, a dark brand-gradient scrim for
-/// legible text, the greeting, a headline, and the mode-aware start-session
-/// CTA. See design.md section 4.
+/// The dashboard's hero: the project's reference eye photo shown in full
+/// (no crop, no scrim, no blur) so its own baked-in "Blink Rate" / "Eye
+/// Moisture" callouts stay fully legible, with the greeting above it and
+/// the headline/status line below it — text never sits on top of the image.
+/// The start-session CTA and stat tiles live further below, outside this
+/// widget — see [DashboardPage.build]. See design.md section 4.
 ///
 /// Asset note: `assets/images/eye_hero.png` was supplied by the project
 /// owner as visual reference, not drawn for this app — swap it for a
@@ -121,116 +117,94 @@ class _PhotoHero extends StatelessWidget {
 
   final String displayName;
 
+  /// The asset's own pixel size, so `AspectRatio` shows every pixel of it
+  /// via `BoxFit.contain` with no crop and no letterboxing.
+  static const double _imageAspectRatio = 860 / 415;
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final prediction = context.watch<PredictionProvider?>();
     final latest = prediction?.latestResult;
     final statusLine = latest == null
         ? "No reading yet — start a session when you're ready."
         : 'Last reading: ${_readablePrediction(latest.prediction)} · quality ${latest.qualityStatus}';
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        final compact = c.maxWidth < 420;
-        final heroHeight = compact ? 300.0 : 340.0;
-        const tileHeight = 92.0;
-        const overlap = tileHeight / 2;
-
-        return SizedBox(
-          height: heroHeight + overlap,
-          child: Stack(
-            clipBehavior: Clip.none,
+    return Padding(
+      padding: context.pagePadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              ClipPath(
-                clipper: const _WaveClipper(),
-                child: SizedBox(
-                  height: heroHeight,
-                  width: double.infinity,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset('assets/images/eye_hero.png', fit: BoxFit.cover),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              AppColors.heroGradientStart.withValues(alpha: 0.55),
-                              AppColors.heroGradientStart.withValues(alpha: 0.35),
-                              AppColors.heroGradientEnd.withValues(alpha: 0.80),
-                            ],
-                            stops: const [0.0, 0.45, 1.0],
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.xl,
-                          AppSpacing.lg,
-                          AppSpacing.xl,
-                          AppSpacing.xxxl,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Hello, $displayName',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.bodyLarge(color: Colors.white.withValues(alpha: 0.9))
-                                        .copyWith(fontWeight: FontWeight.w600),
-                                  ),
-                                ),
-                                _GlassIconButton(
-                                  icon: Icons.settings_outlined,
-                                  onTap: () => context.go(AppRoutes.settings),
-                                ),
-                              ],
-                            ),
-                            const Spacer(),
-                            Text(
-                              'Your fatigue signal,\nread in real time.',
-                              style: AppTypography.display(color: Colors.white).copyWith(height: 1.15),
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              statusLine,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(color: Colors.white.withValues(alpha: 0.9)),
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            ElevatedButton.icon(
-                              onPressed: () => _goStartSession(context),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary300,
-                                foregroundColor: Colors.white,
-                              ),
-                              icon: const Icon(Icons.arrow_forward, size: 18),
-                              label: const Text('Start session'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              Expanded(
+                child: Text(
+                  'Hello, $displayName',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyLarge(color: theme.colorScheme.onSurfaceVariant)
+                      .copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
-              Positioned(
-                left: AppSpacing.xl,
-                right: AppSpacing.xl,
-                top: heroHeight - overlap,
-                height: tileHeight,
-                child: const _HeroStatTiles(),
+              _IconCircleButton(
+                icon: Icons.settings_outlined,
+                onTap: () => context.go(AppRoutes.settings),
               ),
             ],
           ),
-        );
-      },
+          const SizedBox(height: AppSpacing.md),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.hero),
+            child: ColoredBox(
+              color: AppColors.secondary0,
+              child: AspectRatio(
+                aspectRatio: _imageAspectRatio,
+                child: Image.asset('assets/images/eye_hero.png', fit: BoxFit.contain),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: AppColors.primary0,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.auto_awesome, size: 14, color: AppColors.primary300),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  'LIVE SIGNAL',
+                  style: AppTypography.caption(color: AppColors.primary300)
+                      .copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.6),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text.rich(
+            TextSpan(
+              style: AppTypography.heroTagline(color: theme.colorScheme.onSurface),
+              children: [
+                const TextSpan(text: 'Your fatigue signal,\n'),
+                TextSpan(
+                  text: 'read in real time.',
+                  style: const TextStyle(color: AppColors.primary300),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            statusLine,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
   }
 
@@ -246,32 +220,33 @@ class _PhotoHero extends StatelessWidget {
   }
 }
 
-class _GlassIconButton extends StatelessWidget {
-  const _GlassIconButton({required this.icon, required this.onTap});
+class _IconCircleButton extends StatelessWidget {
+  const _IconCircleButton({required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Material(
-      color: Colors.white.withValues(alpha: 0.18),
+      color: theme.colorScheme.surfaceContainerLow,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Icon(icon, color: Colors.white, size: 20),
+          child: Icon(icon, color: theme.colorScheme.onSurface, size: 20),
         ),
       ),
     );
   }
 }
 
-/// Two floating stat tiles, half-overlapping the hero photo's wave edge.
-/// Quick-glance signal quality and session state; the detailed gauges live
-/// in [_LatestReadingCard] below. See design.md section 8.
+/// Two stat tiles below the hero's "Start session" button, for a quick-glance
+/// read of signal quality and session state; the detailed gauges live in
+/// [_LatestReadingCard] below. See design.md section 8.
 class _HeroStatTiles extends StatelessWidget {
   const _HeroStatTiles();
 
