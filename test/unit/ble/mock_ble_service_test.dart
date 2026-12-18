@@ -25,7 +25,9 @@ void main() {
       });
 
       await service.startScan(timeout: const Duration(seconds: 2));
-      final devices = await completer.future.timeout(const Duration(seconds: 3));
+      final devices = await completer.future.timeout(
+        const Duration(seconds: 3),
+      );
       expect(devices, isNotEmpty);
       expect(devices.first.id, isNotEmpty);
     });

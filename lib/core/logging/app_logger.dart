@@ -22,11 +22,7 @@ class AppLogger {
   }) {
     _log('ERROR', tag, message, data: error);
     if (kDebugMode && stackTrace != null) {
-      dev.log(
-        stackTrace.toString(),
-        name: tag,
-        level: 1000,
-      );
+      dev.log(stackTrace.toString(), name: tag, level: 1000);
     }
   }
 

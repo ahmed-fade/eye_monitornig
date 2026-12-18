@@ -51,9 +51,18 @@ void main() {
 
   group('PredictionApiException', () {
     test('classifies timeout/network/unauthorized', () {
-      expect(const PredictionApiException('t', code: 'timeout').isTimeout, isTrue);
-      expect(const PredictionApiException('n', code: 'network').isNetwork, isTrue);
-      expect(const PredictionApiException('u', statusCode: 401).isUnauthorized, isTrue);
+      expect(
+        const PredictionApiException('t', code: 'timeout').isTimeout,
+        isTrue,
+      );
+      expect(
+        const PredictionApiException('n', code: 'network').isNetwork,
+        isTrue,
+      );
+      expect(
+        const PredictionApiException('u', statusCode: 401).isUnauthorized,
+        isTrue,
+      );
     });
   });
 }

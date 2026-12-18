@@ -6,11 +6,7 @@ void main() {
   group('LoadingIndicator', () {
     testWidgets('should display circular progress indicator', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: LoadingIndicator(),
-          ),
-        ),
+        const MaterialApp(home: Scaffold(body: LoadingIndicator())),
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -19,11 +15,7 @@ void main() {
     testWidgets('should display message when provided', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: LoadingIndicator(
-              message: 'Loading data...',
-            ),
-          ),
+          home: Scaffold(body: LoadingIndicator(message: 'Loading data...')),
         ),
       );
 
@@ -32,11 +24,7 @@ void main() {
 
     testWidgets('should not display message when null', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: LoadingIndicator(),
-          ),
-        ),
+        const MaterialApp(home: Scaffold(body: LoadingIndicator())),
       );
 
       expect(find.byType(Text), findsNothing);
@@ -45,11 +33,7 @@ void main() {
 
   group('FullScreenLoading', () {
     testWidgets('should display in scaffold', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: FullScreenLoading(),
-        ),
-      );
+      await tester.pumpWidget(const MaterialApp(home: FullScreenLoading()));
 
       expect(find.byType(Scaffold), findsOneWidget);
       expect(find.byType(LoadingIndicator), findsOneWidget);
@@ -57,11 +41,7 @@ void main() {
 
     testWidgets('should display message when provided', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: FullScreenLoading(
-            message: 'Please wait...',
-          ),
-        ),
+        const MaterialApp(home: FullScreenLoading(message: 'Please wait...')),
       );
 
       expect(find.text('Please wait...'), findsOneWidget);
@@ -71,11 +51,7 @@ void main() {
   group('InlineLoading', () {
     testWidgets('should display small progress indicator', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: InlineLoading(),
-          ),
-        ),
+        const MaterialApp(home: Scaffold(body: InlineLoading())),
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -84,11 +60,7 @@ void main() {
     testWidgets('should display message when provided', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: InlineLoading(
-              message: 'Loading...',
-            ),
-          ),
+          home: Scaffold(body: InlineLoading(message: 'Loading...')),
         ),
       );
 

@@ -49,7 +49,9 @@ class SignalBuffer {
       return const SignalValidationResult.invalid('Non-finite sample');
     }
     if (s.normalizedValue < 0 || s.normalizedValue > 1) {
-      return const SignalValidationResult.invalid('Sample out of normalized range');
+      return const SignalValidationResult.invalid(
+        'Sample out of normalized range',
+      );
     }
     if (packet.batteryPercent != null &&
         (packet.batteryPercent! < 0 || packet.batteryPercent! > 100)) {

@@ -48,6 +48,7 @@ dependencies:
   connectivity_plus: ^6.1.0
   flutter_local_notifications: ^19.0.0
   art_sweetalert_new: ^1.0.2
+  flutter_foreground_task: ^11.0.3
 
 dev_dependencies:
   flutter_test:

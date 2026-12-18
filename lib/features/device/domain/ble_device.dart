@@ -12,17 +12,9 @@ class BleDevice {
   final String name;
   final int? rssi;
 
-  const BleDevice({
-    required this.id,
-    required this.name,
-    this.rssi,
-  });
+  const BleDevice({required this.id, required this.name, this.rssi});
 
-  BleDevice copyWith({
-    String? id,
-    String? name,
-    int? rssi,
-  }) {
+  BleDevice copyWith({String? id, String? name, int? rssi}) {
     return BleDevice(
       id: id ?? this.id,
       name: name ?? this.name,

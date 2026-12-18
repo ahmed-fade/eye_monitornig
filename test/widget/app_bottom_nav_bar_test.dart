@@ -27,7 +27,8 @@ void main() {
               builder: (context, setState) {
                 return AppBottomNavBar(
                   selectedIndex: selected,
-                  onDestinationSelected: (index) => setState(() => selected = index),
+                  onDestinationSelected: (index) =>
+                      setState(() => selected = index),
                   destinations: destinations,
                 );
               },

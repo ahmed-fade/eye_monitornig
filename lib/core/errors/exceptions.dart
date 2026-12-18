@@ -13,7 +13,10 @@ class NetworkException extends AppException {
 }
 
 class AuthenticationException extends AppException {
-  AuthenticationException({super.message = 'Authentication failed', super.code});
+  AuthenticationException({
+    super.message = 'Authentication failed',
+    super.code,
+  });
 }
 
 class DataNotFoundException extends AppException {

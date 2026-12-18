@@ -13,8 +13,9 @@ class AiApiEndpoints {
 
   static Uri get eogHealth => Uri.parse('$eogBaseUrl/health');
 
-  static Uri eogLatest(String deviceId, {int limit = 1}) =>
-      Uri.parse('$eogBaseUrl/latest/${Uri.encodeComponent(deviceId)}?limit=$limit');
+  static Uri eogLatest(String deviceId, {int limit = 1}) => Uri.parse(
+    '$eogBaseUrl/latest/${Uri.encodeComponent(deviceId)}?limit=$limit',
+  );
 
   static Uri eogRaw(String deviceId) =>
       Uri.parse('$eogBaseUrl/raw/${Uri.encodeComponent(deviceId)}');

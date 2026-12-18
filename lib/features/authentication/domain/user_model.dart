@@ -34,7 +34,8 @@ class UserModel {
       age: age,
       country: country,
       medicalConditions: data['medicalConditions'],
-      profileCompleted: data['profileCompleted'] as bool? ??
+      profileCompleted:
+          data['profileCompleted'] as bool? ??
           (age != null && country != null && country.isNotEmpty),
     );
   }

@@ -12,8 +12,8 @@ class SessionProvider extends ChangeNotifier with WidgetsBindingObserver {
   SessionProvider({
     required SessionRepositoryBase repository,
     BleService? bleService,
-  })  : _repository = repository,
-        _bleService = bleService {
+  }) : _repository = repository,
+       _bleService = bleService {
     WidgetsBinding.instance.addObserver(this);
     _bleStateSub = _bleService?.connectionState.listen(_onBleStateChanged);
   }
@@ -28,6 +28,15 @@ class SessionProvider extends ChangeNotifier with WidgetsBindingObserver {
   String? _activeUid;
   String? _errorMessage;
   bool _isSaving = false;
+
+  /// True while a foreground service keeps monitoring alive in the background.
+  /// Moving the app to the background then does NOT end the session.
+  /// (`detached` still does — that really is the app going away.)
+  bool holdInBackground = false;
+
+  /// A session still "active" whose last sign of life is older than this was
+  /// cut off (app swiped away, phone died) and is closed on the next start.
+  static const Duration staleSessionAfter = Duration(minutes: 5);
 
   MonitoringSession? get currentSession => _currentSession;
   bool get hasActiveSession => _currentSession?.isActive == true;
@@ -80,6 +89,8 @@ class SessionProvider extends ChangeNotifier with WidgetsBindingObserver {
     _errorMessage = null;
     notifyListeners();
 
+    await closeStaleSessions(uid);
+
     try {
       final session = await _repository.createSession(
         uid: uid,
@@ -93,10 +104,40 @@ class SessionProvider extends ChangeNotifier with WidgetsBindingObserver {
       return true;
     } catch (e) {
       AppLogger.error('Failed to start session', tag: 'SESSION', error: e);
-      _errorMessage = 'Failed to start session. Check your connection and try again.';
+      _errorMessage =
+          'Failed to start session. Check your connection and try again.';
       _isSaving = false;
       notifyListeners();
       return false;
+    }
+  }
+
+  /// Marks sessions of [uid] that were left "active" by a closed app as
+  /// interrupted, ending them at their last sign of life (the last saved
+  /// prediction, or their start). Best-effort: never blocks starting.
+  Future<void> closeStaleSessions(String uid, {DateTime? now}) async {
+    try {
+      final clock = now ?? DateTime.now();
+      final sessions = await _repository.getUserSessions(uid);
+      for (final s in sessions) {
+        if (!s.isActive || s.id == _currentSession?.id) continue;
+        final lastSeen = s.lastActivityAt ?? s.startedAt;
+        if (clock.difference(lastSeen) <= staleSessionAfter) continue;
+        final seconds = lastSeen.difference(s.startedAt).inSeconds;
+        await _repository.endSession(
+          uid: uid,
+          sessionId: s.id,
+          endedAt: lastSeen,
+          durationSeconds: seconds < 0 ? 0 : seconds,
+          status: SessionStatus.interrupted,
+        );
+      }
+    } catch (e) {
+      AppLogger.warning(
+        'Could not close stale sessions',
+        tag: 'SESSION',
+        data: e,
+      );
     }
   }
 
@@ -187,22 +228,28 @@ class SessionProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (state == BleDeviceConnectionState.disconnected ||
         state == BleDeviceConnectionState.error) {
       // Defer to avoid re-entrant notify issues from nested listeners.
-      Future<void>.microtask(() => handleInterruption(
-            reason: 'Session interrupted: device disconnected.',
-          ));
+      Future<void>.microtask(
+        () => handleInterruption(
+          reason: 'Session interrupted: device disconnected.',
+        ),
+      );
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!hasActiveSession) return;
-    if (state == AppLifecycleState.paused ||
+    final backgrounded =
+        state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.detached ||
-        state == AppLifecycleState.hidden) {
-      Future<void>.microtask(() => handleInterruption(
-            reason: 'Session interrupted: app moved to background.',
-          ));
+        state == AppLifecycleState.hidden;
+    if (backgrounded && holdInBackground) return;
+    if (backgrounded || state == AppLifecycleState.detached) {
+      Future<void>.microtask(
+        () => handleInterruption(
+          reason: 'Session interrupted: app moved to background.',
+        ),
+      );
     }
   }
 
@@ -223,13 +270,15 @@ class SessionProvider extends ChangeNotifier with WidgetsBindingObserver {
         durationSeconds: duration,
         status: SessionStatus.interrupted,
       );
-      unawaited(_repository.endSession(
-        uid: uid,
-        sessionId: session.id,
-        endedAt: endedAt,
-        durationSeconds: duration,
-        status: SessionStatus.interrupted,
-      ));
+      unawaited(
+        _repository.endSession(
+          uid: uid,
+          sessionId: session.id,
+          endedAt: endedAt,
+          durationSeconds: duration,
+          status: SessionStatus.interrupted,
+        ),
+      );
     }
     super.dispose();
   }

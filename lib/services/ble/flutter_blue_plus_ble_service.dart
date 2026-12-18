@@ -83,8 +83,9 @@ class FlutterBluePlusBleService implements BleService {
 
       final granted = statuses.values.every((s) => s.isGranted || s.isLimited);
       if (!granted) {
-        final permanentlyDenied =
-            statuses.values.any((s) => s.isPermanentlyDenied);
+        final permanentlyDenied = statuses.values.any(
+          (s) => s.isPermanentlyDenied,
+        );
         _emitState(BleDeviceConnectionState.error);
         _emitError(
           permanentlyDenied
@@ -105,14 +106,18 @@ class FlutterBluePlusBleService implements BleService {
   }
 
   @override
-  Future<void> startScan({Duration timeout = const Duration(seconds: 10)}) async {
+  Future<void> startScan({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
     if (_disposed) throw const BleServiceException('BLE service disposed');
     if (_isScanning) return;
 
     final adapterState = await FlutterBluePlus.adapterState.first;
     if (adapterState != BluetoothAdapterState.on) {
       _emitState(BleDeviceConnectionState.error);
-      _emitError('Bluetooth is turned off. Please enable Bluetooth and try again.');
+      _emitError(
+        'Bluetooth is turned off. Please enable Bluetooth and try again.',
+      );
       throw const BleServiceException('Bluetooth off', code: 'bluetooth_off');
     }
 
@@ -137,8 +142,8 @@ class FlutterBluePlusBleService implements BleService {
         final name = device.platformName.isNotEmpty
             ? device.platformName
             : (result.advertisementData.advName.isNotEmpty
-                ? result.advertisementData.advName
-                : 'Unknown device');
+                  ? result.advertisementData.advName
+                  : 'Unknown device');
         _discovered[device.remoteId.str] = BleDevice(
           id: device.remoteId.str,
           name: name,
@@ -207,7 +212,8 @@ class FlutterBluePlusBleService implements BleService {
       _deviceConnSub = device.connectionState.listen((state) {
         switch (state) {
           case BluetoothConnectionState.connected:
-            _connectedDevice = _discovered[deviceId] ??
+            _connectedDevice =
+                _discovered[deviceId] ??
                 BleDevice(id: deviceId, name: device.platformName);
             _emitState(BleDeviceConnectionState.connected);
             break;
@@ -227,9 +233,7 @@ class FlutterBluePlusBleService implements BleService {
         }
       });
 
-      await device.connect(
-        timeout: const Duration(seconds: 30),
-      );
+      await device.connect(timeout: const Duration(seconds: 30));
     } on FlutterBluePlusException catch (e) {
       _emitState(BleDeviceConnectionState.error);
       _emitError(_mapFbpError(e));

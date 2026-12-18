@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -114,7 +115,11 @@ class SkeletonCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkeletonBox(width: 40, height: 40, borderRadius: AppRadius.pill),
+          const SkeletonBox(
+            width: 40,
+            height: 40,
+            borderRadius: AppRadius.pill,
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -138,11 +143,7 @@ class SkeletonList extends StatelessWidget {
   final int itemCount;
   final double itemHeight;
 
-  const SkeletonList({
-    super.key,
-    this.itemCount = 3,
-    this.itemHeight = 96,
-  });
+  const SkeletonList({super.key, this.itemCount = 3, this.itemHeight = 96});
 
   @override
   Widget build(BuildContext context) {

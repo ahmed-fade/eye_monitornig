@@ -30,7 +30,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
       if (!mounted) return;
       final provider = context.read<AuthProvider>();
       if (provider.isLoading) return;
-      await provider.refreshEmailVerification();
+      await provider.refreshEmailVerification(silent: true);
     });
   }
 
@@ -63,7 +63,10 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
     final ok = await provider.sendVerificationEmail();
     if (!mounted) return;
     if (ok) {
-      showAppSnackBar('Verification email sent. Check your inbox.', isSuccess: true);
+      showAppSnackBar(
+        'Verification email sent. Check your inbox.',
+        isSuccess: true,
+      );
       _startCooldown();
     }
   }
@@ -98,23 +101,30 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                 children: [
                   Text(
                     'Verify your email',
-                    style: AppTypography.heading2(color: theme.colorScheme.onSurface),
+                    style: AppTypography.heading2(
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'We sent a verification link to:',
-                    style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
+                    style: AppTypography.body(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     email,
-                    style: AppTypography.bodyLarge(color: theme.colorScheme.onSurface)
-                        .copyWith(fontWeight: FontWeight.w600),
+                    style: AppTypography.bodyLarge(
+                      color: theme.colorScheme.onSurface,
+                    ).copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
                     'Open the link in your inbox to continue. If you do not see it, check your spam folder.',
-                    style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
+                    style: AppTypography.body(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   if (auth.errorMessage != null) ...[
                     const SizedBox(height: AppSpacing.lg),
@@ -123,7 +133,9 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                       decoration: BoxDecoration(
                         color: AppColors.errorBg,
                         borderRadius: BorderRadius.circular(AppRadius.card),
-                        border: Border.all(color: AppColors.errorText.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: AppColors.errorText.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Text(
                         auth.errorMessage!,
@@ -138,14 +150,19 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(Icons.verified_outlined),
                     label: const Text("I've verified my email"),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   OutlinedButton(
-                    onPressed: (auth.isLoading || _cooldownSeconds > 0) ? null : _resend,
+                    onPressed: (auth.isLoading || _cooldownSeconds > 0)
+                        ? null
+                        : _resend,
                     child: Text(
                       _cooldownSeconds > 0
                           ? 'Resend email (${_cooldownSeconds}s)'

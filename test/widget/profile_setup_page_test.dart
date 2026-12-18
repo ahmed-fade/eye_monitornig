@@ -24,8 +24,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<UserModel> login({
     required String email,
     required String password,
-  }) async =>
-      user;
+  }) async => user;
 
   @override
   Future<UserModel> completeProfile({
@@ -34,14 +33,13 @@ class FakeAuthRepository implements AuthRepository {
     required int age,
     required String country,
     String? medicalConditions,
-  }) async =>
-      user.copyWith(
-        displayName: displayName,
-        age: age,
-        country: country,
-        medicalConditions: medicalConditions,
-        profileCompleted: true,
-      );
+  }) async => user.copyWith(
+    displayName: displayName,
+    age: age,
+    country: country,
+    medicalConditions: medicalConditions,
+    profileCompleted: true,
+  );
 
   @override
   Future<UserModel?> getUserProfile(String uid) async => user;
@@ -51,8 +49,7 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
     String? displayName,
-  }) async =>
-      user;
+  }) async => user;
 
   @override
   Future<void> logout() async {}
@@ -109,10 +106,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Age'),
-      '25',
-    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'Age'), '25');
 
     final countryField = find.byType(DropdownButtonFormField<String>);
     await tester.ensureVisible(countryField);

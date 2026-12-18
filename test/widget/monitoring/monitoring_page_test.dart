@@ -27,7 +27,8 @@ class _FakeBleService implements BleService {
   @override
   Stream<List<BleDevice>> get scanResults => _scan;
   @override
-  Stream<BleDeviceConnectionState> get connectionState => stateController.stream;
+  Stream<BleDeviceConnectionState> get connectionState =>
+      stateController.stream;
   @override
   Stream<String?> get errors => _err;
   @override
@@ -37,7 +38,9 @@ class _FakeBleService implements BleService {
   @override
   bool get isScanning => false;
   @override
-  Future<void> startScan({Duration timeout = const Duration(seconds: 10)}) async {}
+  Future<void> startScan({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {}
   @override
   Future<void> stopScan() async {}
   @override
@@ -82,7 +85,8 @@ void main() {
           Provider<BleService>.value(value: service),
           Provider<AuthRepository>(create: (_) => _FakeAuthRepository()),
           ChangeNotifierProvider(
-              create: (context) => AuthProvider(context.read<AuthRepository>())),
+            create: (context) => AuthProvider(context.read<AuthRepository>()),
+          ),
           ChangeNotifierProvider(create: (_) => BleProvider(service)),
           ChangeNotifierProvider(create: (_) => MonitoringProvider(service)),
           Provider<SessionRepositoryBase>(

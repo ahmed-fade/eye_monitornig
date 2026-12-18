@@ -84,7 +84,11 @@ class AppFormatters {
     return '${size.toStringAsFixed(decimals)} ${suffixes[i]}';
   }
 
-  static String truncateString(String text, int maxLength, {String suffix = '...'}) {
+  static String truncateString(
+    String text,
+    int maxLength, {
+    String suffix = '...',
+  }) {
     if (text.length <= maxLength) {
       return text;
     }

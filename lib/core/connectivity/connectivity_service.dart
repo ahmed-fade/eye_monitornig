@@ -7,7 +7,7 @@ import '../logging/app_logger.dart';
 
 class ConnectivityService extends ChangeNotifier {
   ConnectivityService({Connectivity? connectivity})
-      : _connectivity = connectivity ?? Connectivity();
+    : _connectivity = connectivity ?? Connectivity();
 
   final Connectivity _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _sub;
@@ -24,7 +24,11 @@ class ConnectivityService extends ChangeNotifier {
       final results = await _connectivity.checkConnectivity();
       _updateFromResults(results, emitLog: false);
     } catch (e) {
-      AppLogger.warning('Connectivity check failed, assuming online', tag: 'NET', data: e);
+      AppLogger.warning(
+        'Connectivity check failed, assuming online',
+        tag: 'NET',
+        data: e,
+      );
       _isOnline = true;
     }
     _sub = _connectivity.onConnectivityChanged.listen(
@@ -37,12 +41,19 @@ class ConnectivityService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _updateFromResults(List<ConnectivityResult> results, {bool emitLog = true}) {
+  void _updateFromResults(
+    List<ConnectivityResult> results, {
+    bool emitLog = true,
+  }) {
     final online = results.any((r) => r != ConnectivityResult.none);
     if (online == _isOnline) return;
     _isOnline = online;
     if (emitLog) {
-      AppLogger.info(online ? 'Back online' : 'Offline', tag: 'NET', data: results.map((r) => r.name).join(','));
+      AppLogger.info(
+        online ? 'Back online' : 'Offline',
+        tag: 'NET',
+        data: results.map((r) => r.name).join(','),
+      );
     }
     notifyListeners();
   }

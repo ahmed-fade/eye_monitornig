@@ -73,7 +73,9 @@ class MockBleService implements BleService {
   }
 
   @override
-  Future<void> startScan({Duration timeout = const Duration(seconds: 10)}) async {
+  Future<void> startScan({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
     if (_disposed) throw const BleServiceException('BLE service disposed');
     if (_isScanning) return;
 
@@ -126,7 +128,8 @@ class MockBleService implements BleService {
   Future<void> connect(String deviceId) async {
     if (_disposed) throw const BleServiceException('BLE service disposed');
 
-    final device = _discovered[deviceId] ??
+    final device =
+        _discovered[deviceId] ??
         _mockDevices.where((d) => d.id == deviceId).firstOrNull;
     if (device == null) {
       _emitState(BleDeviceConnectionState.error);
@@ -144,7 +147,9 @@ class MockBleService implements BleService {
     // error handling without affecting the primary demo device.
     if (deviceId.endsWith('003')) {
       _emitState(BleDeviceConnectionState.error);
-      _emitError('Connection timed out. Make sure the device is on and nearby.');
+      _emitError(
+        'Connection timed out. Make sure the device is on and nearby.',
+      );
       throw const BleServiceException('Connection timeout', code: 'timeout');
     }
 
@@ -164,13 +169,16 @@ class MockBleService implements BleService {
       }
       final t = DateTime.now().millisecondsSinceEpoch / 1000.0;
       // synthetic EOG-like waveform: baseline + blink-like pulses + noise
-      final base = 2048 +
+      final base =
+          2048 +
           (300 * math.sin(2 * math.pi * 0.8 * t)).round() +
           (_rng.nextInt(80) - 40);
       final blink = (math.sin(2 * math.pi * 0.25 * t) > 0.92) ? 500 : 0;
       final adc = (base + blink).clamp(0, 4095);
-      final lux = 80 + 20 * math.sin(2 * math.pi * 0.05 * t) + _rng.nextDouble() * 5;
-      final packet = '$_mockSeq,$adc,${_mockSeq % 65536},${lux.toStringAsFixed(1)},87';
+      final lux =
+          80 + 20 * math.sin(2 * math.pi * 0.05 * t) + _rng.nextDouble() * 5;
+      final packet =
+          '$_mockSeq,$adc,${_mockSeq % 65536},${lux.toStringAsFixed(1)},87';
       _mockSeq++;
       if (!_sensorDataController.isClosed) {
         _sensorDataController.add(Uint8List.fromList(packet.codeUnits));

@@ -7,18 +7,16 @@ void main() {
     testWidgets('should display error message', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: ErrorMessage(
-              message: 'An error occurred',
-            ),
-          ),
+          home: Scaffold(body: ErrorMessage(message: 'An error occurred')),
         ),
       );
 
       expect(find.text('An error occurred'), findsOneWidget);
     });
 
-    testWidgets('should display retry button when onRetry is provided', (tester) async {
+    testWidgets('should display retry button when onRetry is provided', (
+      tester,
+    ) async {
       bool retryCalled = false;
 
       await tester.pumpWidget(
@@ -40,14 +38,12 @@ void main() {
       expect(retryCalled, isTrue);
     });
 
-    testWidgets('should not display retry button when onRetry is null', (tester) async {
+    testWidgets('should not display retry button when onRetry is null', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: ErrorMessage(
-              message: 'An error occurred',
-            ),
-          ),
+          home: Scaffold(body: ErrorMessage(message: 'An error occurred')),
         ),
       );
 
@@ -70,7 +66,9 @@ void main() {
       expect(find.text('Try Again'), findsNothing);
     });
 
-    testWidgets('should display warning style for warning type', (tester) async {
+    testWidgets('should display warning style for warning type', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -89,10 +87,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: ErrorMessage(
-              message: 'Info message',
-              type: ErrorType.info,
-            ),
+            body: ErrorMessage(message: 'Info message', type: ErrorType.info),
           ),
         ),
       );
@@ -119,11 +114,7 @@ void main() {
   group('FullScreenError', () {
     testWidgets('should display in scaffold', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: FullScreenError(
-            message: 'Error message',
-          ),
-        ),
+        const MaterialApp(home: FullScreenError(message: 'Error message')),
       );
 
       expect(find.byType(Scaffold), findsOneWidget);

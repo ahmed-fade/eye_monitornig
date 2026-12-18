@@ -10,9 +10,7 @@ void main() {
           home: MediaQuery(
             data: MediaQueryData(disableAnimations: true),
             child: Scaffold(
-              body: Center(
-                child: SkeletonBox(width: 120, height: 16),
-              ),
+              body: Center(child: SkeletonBox(width: 120, height: 16)),
             ),
           ),
         ),
@@ -34,9 +32,7 @@ void main() {
           home: MediaQuery(
             data: MediaQueryData(disableAnimations: true),
             child: Scaffold(
-              body: SingleChildScrollView(
-                child: SkeletonList(itemCount: 4),
-              ),
+              body: SingleChildScrollView(child: SkeletonList(itemCount: 4)),
             ),
           ),
         ),

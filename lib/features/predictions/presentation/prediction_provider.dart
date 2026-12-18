@@ -13,9 +13,12 @@ import '../../history/data/session_repository.dart';
 import '../../history/presentation/session_provider.dart';
 import '../../monitoring/presentation/monitoring_provider.dart';
 import '../data/prediction_repository.dart';
+import '../domain/fatigue_alert_engine.dart';
 import '../domain/fatigue_label.dart';
 import '../setup/signal_health.dart';
+import '../../../services/background/monitoring_service.dart';
 import '../../../services/notifications/notification_service.dart';
+import '../../../shared/widgets/wellness_alert_card.dart';
 
 class PredictionProvider extends ChangeNotifier {
   PredictionProvider({
@@ -25,12 +28,17 @@ class PredictionProvider extends ChangeNotifier {
     AuthProvider? authProvider,
     SessionProvider? sessionProvider,
     SessionRepositoryBase? sessionRepository,
-  })  : _repository = repository,
-        _monitoringProvider = monitoringProvider,
-        _bleProvider = bleProvider,
-        _authProvider = authProvider,
-        _sessionProvider = sessionProvider,
-        _sessionRepository = sessionRepository;
+    BackgroundKeepAlive? keepAlive,
+  }) : _keepAlive = keepAlive ?? NoopBackgroundKeepAlive(),
+       _repository = repository,
+       _monitoringProvider = monitoringProvider,
+       _bleProvider = bleProvider,
+       _authProvider = authProvider,
+       _sessionProvider = sessionProvider,
+       _sessionRepository = sessionRepository {
+    NotificationService.instance.onAlertAction = _onNotificationAction;
+    _keepAlive.onStoppedBySystem = _onBackgroundStoppedBySystem;
+  }
   // Polling used to start the instant the provider was constructed, whether
   // or not anyone had claimed the device for themselves. That meant a user
   // who was done kept quietly polling in the background and would be shown
@@ -44,7 +52,9 @@ class PredictionProvider extends ChangeNotifier {
   final AuthProvider? _authProvider;
   final SessionProvider? _sessionProvider;
   final SessionRepositoryBase? _sessionRepository;
+  final BackgroundKeepAlive _keepAlive;
   Timer? _pollTimer;
+  final FatigueAlertEngine _alertEngine = FatigueAlertEngine();
 
   PredictionResult? _latestResult;
   List<double> _eogSignal = const <double>[];
@@ -107,7 +117,8 @@ class PredictionProvider extends ChangeNotifier {
 
   int get availableSamples => _monitoringProvider.buffer.samples.length;
 
-  bool get canAnalyze => !_isLoading &&
+  bool get canAnalyze =>
+      !_isLoading &&
       (_repository.isEogServerConfigured ||
           (availableSamples >= requiredSamples && requiredSamples > 0));
 
@@ -130,7 +141,9 @@ class PredictionProvider extends ChangeNotifier {
     if (_repository.isEogServerConfigured) {
       return refreshLatestFromEogServer();
     }
-    final window = _repository.buildWindowFromBuffer(_monitoringProvider.buffer);
+    final window = _repository.buildWindowFromBuffer(
+      _monitoringProvider.buffer,
+    );
     if (window == null) {
       _errorMessage = analyzeBlockReason ?? 'Not enough signal data yet.';
       notifyListeners();
@@ -183,7 +196,8 @@ class PredictionProvider extends ChangeNotifier {
     try {
       try {
         final rawInfo = await _repository.getEogRawInfo();
-        final raw = (rawInfo['adc_mv'] as List?)
+        final raw =
+            (rawInfo['adc_mv'] as List?)
                 ?.whereType<num>()
                 .map((v) => v.toDouble())
                 .toList() ??
@@ -200,7 +214,8 @@ class PredictionProvider extends ChangeNotifier {
         final dashboard = await _repository.getEogDashboardData();
         final activeUid = dashboard['active_uid']?.toString();
         final myUid = _authProvider?.user?.uid;
-        final ownedByOther = activeUid != null &&
+        final ownedByOther =
+            activeUid != null &&
             activeUid.isNotEmpty &&
             myUid != null &&
             activeUid != myUid;
@@ -214,9 +229,9 @@ class PredictionProvider extends ChangeNotifier {
           final history = dashboard['predictions'];
           _serverHistory = history is List
               ? history
-                  .whereType<Map>()
-                  .map((row) => row.map((k, v) => MapEntry(k.toString(), v)))
-                  .toList(growable: false)
+                    .whereType<Map>()
+                    .map((row) => row.map((k, v) => MapEntry(k.toString(), v)))
+                    .toList(growable: false)
               : const <Map<String, dynamic>>[];
           _serverGaps = (dashboard['gaps'] as num?)?.toInt() ?? 0;
           if (_serverHistory.isNotEmpty) {
@@ -249,7 +264,11 @@ class PredictionProvider extends ChangeNotifier {
       return false;
     } catch (e) {
       if (!silent) {
-        AppLogger.error('Unexpected EOG server error', tag: 'EOG_SERVER', error: e);
+        AppLogger.error(
+          'Unexpected EOG server error',
+          tag: 'EOG_SERVER',
+          error: e,
+        );
         _errorMessage = 'Could not reach the EOG server. Check the connection and try again.';
         _isLoading = false;
         notifyListeners();
@@ -270,7 +289,11 @@ class PredictionProvider extends ChangeNotifier {
         prediction: result,
       );
     } catch (e) {
-      AppLogger.warning('Failed to persist prediction (best-effort)', tag: 'PREDICT', data: e);
+      AppLogger.warning(
+        'Failed to persist prediction (best-effort)',
+        tag: 'PREDICT',
+        data: e,
+      );
       // Prediction is still shown to user; persistence is best-effort.
     }
   }
@@ -284,7 +307,8 @@ class PredictionProvider extends ChangeNotifier {
   }
 
   String _friendlyApiError(PredictionApiException e) {
-    if (e.isTimeout) return 'Request timed out. Check your connection and try again.';
+    if (e.isTimeout)
+      return 'Request timed out. Check your connection and try again.';
     if (e.isNetwork) return 'No internet connection. Please try again.';
     if (e.isUnauthorized) return 'Your session expired. Please sign in again.';
     if (e.statusCode == 422) return 'The server rejected this signal window.';
@@ -334,22 +358,56 @@ class PredictionProvider extends ChangeNotifier {
 
   Future<void> _notifyIfNeeded(PredictionResult result) async {
     final prediction = result.prediction.toLowerCase();
-    final poorSignal = result.qualityStatus == 'poor' || prediction.contains('bad signal');
-    final fatigue = fatigueStateOf(prediction) == FatigueState.fatigued;
-    final resultKey = 'alert-${result.createdAt.millisecondsSinceEpoch}';
-    if (poorSignal) {
-      await NotificationService.instance.showEogAlert(
-        key: resultKey,
-        title: 'Weak signal',
-        body: 'Check that the electrodes and wires are fixed properly.',
+    final poorSignal =
+        result.qualityStatus == 'poor' || prediction.contains('bad signal');
+    final state = poorSignal
+        ? FatigueState.badSignal
+        : fatigueStateOf(prediction);
+    // The engine runs on the *server's* timestamp of the window, never on the
+    // phone clock, so a sleeping phone is not mistaken for a break.
+    final alert = _alertEngine.onResult(
+      key: 'alert-${result.createdAt.millisecondsSinceEpoch}',
+      state: state,
+      now: result.createdAt,
+    );
+    if (alert == null) return;
+    if (NotificationService.instance.isAppInForeground) {
+      showWellnessAlertCard(
+        alert,
+        onAcknowledge: () => _alertEngine.acknowledge(kind: alert.kind),
+        onSnooze: () => _alertEngine.snooze(kind: alert.kind),
       );
-    } else if (fatigue) {
+    } else {
       await NotificationService.instance.showEogAlert(
-        key: resultKey,
-        title: 'Eye fatigue detected',
-        body: 'Take a short break and rest your eyes.',
+        id: 1000 + alert.kind.index,
+        title: alert.title,
+        body: alert.message,
+        payload: alert.kind.name,
+        withActions: true,
       );
     }
+  }
+
+  /// A tap or button press on a system notification.
+  void _onNotificationAction(String payload, String action) {
+    final kind = WellnessAlertKind.values.asNameMap()[payload];
+    if (kind == null) return;
+    if (action == AlertActions.snooze) {
+      _alertEngine.snooze(kind: kind);
+    } else {
+      _alertEngine.acknowledge(kind: kind); // "Got it" or tapping the body
+    }
+  }
+
+  void _onBackgroundStoppedBySystem() {
+    _sessionProvider?.holdInBackground = false;
+    NotificationService.instance.showEogAlert(
+      id: 1100,
+      title: 'Background monitoring paused',
+      body:
+          'Android limits background monitoring to about 6 hours. '
+          'Open the app to continue.',
+    );
   }
 
   /// Puts the glasses "in use": claims the device as this signed-in user,
@@ -360,7 +418,8 @@ class PredictionProvider extends ChangeNotifier {
   /// tapping Baseline, then Start session, then waiting for polling to
   /// "just happen" in the background.
   Future<bool> startWearingSession({bool withBaseline = true}) async {
-    if (!_repository.isEogServerConfigured || _wearingSession || _isStarting) return false;
+    if (!_repository.isEogServerConfigured || _wearingSession || _isStarting)
+      return false;
     final uid = _authProvider?.user?.uid;
     if (uid == null) {
       _errorMessage = 'Please sign in again to continue.';
@@ -376,8 +435,15 @@ class PredictionProvider extends ChangeNotifier {
         await startBaseline();
         if (!_baselineRunning) return false;
       }
-      await _sessionProvider?.startSession(uid: uid, deviceId: AppConfig.eogDeviceId);
+      await _sessionProvider?.startSession(
+        uid: uid,
+        deviceId: AppConfig.eogDeviceId,
+      );
       _wearingSession = true;
+      // Keep polling and alerts alive when the screen locks or the app is
+      // backgrounded. If it cannot start, behaviour is simply as before.
+      final kept = await _keepAlive.start();
+      _sessionProvider?.holdInBackground = kept;
     } finally {
       _isStarting = false;
       notifyListeners();
@@ -399,6 +465,9 @@ class PredictionProvider extends ChangeNotifier {
     _pollTimer?.cancel();
     _pollTimer = null;
     _wearingSession = false;
+    _alertEngine.reset();
+    _sessionProvider?.holdInBackground = false;
+    await _keepAlive.stop();
     await _sessionProvider?.stopSession();
     notifyListeners();
   }
@@ -407,6 +476,9 @@ class PredictionProvider extends ChangeNotifier {
     _pollTimer?.cancel();
     _pollTimer = null;
     _wearingSession = false;
+    _alertEngine.reset();
+    _sessionProvider?.holdInBackground = false;
+    await _keepAlive.stop();
     _latestResult = null;
     _eogSignal = const <double>[];
     _adcMin = null;
@@ -444,9 +516,7 @@ class PredictionProvider extends ChangeNotifier {
       _baselineRunning = status['running'] == true;
       _baselineCollected = (status['collected_s'] as num?)?.toDouble() ?? 0;
       _baselineTotal = (status['total_s'] as num?)?.toDouble() ?? 120;
-      _baselineError = status['error'] == null
-          ? null
-          : "Your baseline was a bit too noisy to use. Stop the session, check the electrodes and let's try again.";
+      _baselineError = status['error'] == null ? null : "Your baseline was a bit too noisy to use. Stop the session, check the electrodes and let's try again.";
     } catch (_) {
       // Baseline status is optional; prediction and waveform remain usable.
     }
@@ -485,15 +555,20 @@ class PredictionProvider extends ChangeNotifier {
     try {
       final calibration = await _repository.getEogCalibrationStatus();
       _calibrationRunning = calibration['running'] == true;
-      _calibrationCollected = (calibration['collected_s'] as num?)?.toDouble() ?? 0;
+      _calibrationCollected =
+          (calibration['collected_s'] as num?)?.toDouble() ?? 0;
       _calibrationTotal = (calibration['total_s'] as num?)?.toDouble() ?? 60;
       _calibrationResult = calibration['result'] is Map
-          ? (calibration['result'] as Map).map((k, v) => MapEntry(k.toString(), v))
+          ? (calibration['result'] as Map).map(
+              (k, v) => MapEntry(k.toString(), v),
+            )
           : null;
     } catch (_) {}
     try {
       final idToken = await _tryGetIdToken();
-      final recording = await _repository.getEogRecordingStatus(idToken: idToken);
+      final recording = await _repository.getEogRecordingStatus(
+        idToken: idToken,
+      );
       _recording = recording['recording'] == true;
       final current = recording['current'];
       if (current is Map) {
@@ -507,6 +582,10 @@ class PredictionProvider extends ChangeNotifier {
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _keepAlive.stop();
+    if (NotificationService.instance.onAlertAction == _onNotificationAction) {
+      NotificationService.instance.onAlertAction = null;
+    }
     _repository.dispose();
     super.dispose();
   }

@@ -24,8 +24,8 @@ class AppConfig {
   static const AppEnvironment environment = _envName == 'production'
       ? AppEnvironment.production
       : _envName == 'staging'
-          ? AppEnvironment.staging
-          : AppEnvironment.development;
+      ? AppEnvironment.staging
+      : AppEnvironment.development;
 
   static bool get isDevelopment => environment == AppEnvironment.development;
   static bool get isProduction => environment == AppEnvironment.production;

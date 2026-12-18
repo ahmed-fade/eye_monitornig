@@ -45,10 +45,10 @@ class ParsedPacketResult {
   const ParsedPacketResult._({this.packet, required this.isValid, this.error});
 
   const ParsedPacketResult.valid(SensorPacket packet)
-      : this._(packet: packet, isValid: true);
+    : this._(packet: packet, isValid: true);
 
   const ParsedPacketResult.invalid(String error)
-      : this._(isValid: false, error: error);
+    : this._(isValid: false, error: error);
 }
 
 /// Parses incoming BLE payloads from ESP32.
@@ -67,7 +67,9 @@ class SensorPacketParser {
     }
 
     // Heuristic: binary packet if contains non-printables and length >= 8.
-    final isLikelyText = data.every((b) => b == 9 || b == 10 || b == 13 || (b >= 32 && b <= 126));
+    final isLikelyText = data.every(
+      (b) => b == 9 || b == 10 || b == 13 || (b >= 32 && b <= 126),
+    );
     if (isLikelyText) {
       final text = String.fromCharCodes(data).trim();
       return _parseText(text, receivedAt: receivedAt);
@@ -85,7 +87,10 @@ class SensorPacketParser {
     return _parseText(text.trim(), receivedAt: receivedAt);
   }
 
-  static ParsedPacketResult _parseBinary(Uint8List data, {DateTime? receivedAt}) {
+  static ParsedPacketResult _parseBinary(
+    Uint8List data, {
+    DateTime? receivedAt,
+  }) {
     try {
       final bd = ByteData.sublistView(data);
       final tsMs = bd.getUint32(0, Endian.little);
@@ -126,7 +131,9 @@ class SensorPacketParser {
         if (kv.length != 2) continue;
         map[kv[0].trim().toLowerCase()] = kv[1].trim();
       }
-      final ts = _toInt(map['ts'] ?? map['timestamp'] ?? map['time_ms'] ?? map['t']);
+      final ts = _toInt(
+        map['ts'] ?? map['timestamp'] ?? map['time_ms'] ?? map['t'],
+      );
       final adc = _toInt(map['adc'] ?? map['eog'] ?? map['value']);
       final seq = _toInt(map['seq'] ?? map['sequence'] ?? map['n']) ?? 0;
       final lux = _toDouble(map['lux'] ?? map['light']);
@@ -145,7 +152,10 @@ class SensorPacketParser {
     }
 
     // CSV form
-    final parts = text.split(RegExp(r'[;,\\s]+')).where((p) => p.isNotEmpty).toList();
+    final parts = text
+        .split(RegExp(r'[;,\\s]+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.length < 2) {
       return const ParsedPacketResult.invalid('Incomplete packet');
     }
@@ -191,7 +201,10 @@ class SensorPacketParser {
 
     final now = receivedAt ?? DateTime.now();
     final timestamp = timestampMs != null && timestampMs > 0
-        ? DateTime.fromMillisecondsSinceEpoch(timestampMs, isUtc: true).toLocal()
+        ? DateTime.fromMillisecondsSinceEpoch(
+            timestampMs,
+            isUtc: true,
+          ).toLocal()
         : now;
 
     final clampedAdc = adc.clamp(0, adcMax);
@@ -203,7 +216,9 @@ class SensorPacketParser {
       rawAdc: clampedAdc,
       sequenceNumber: seq < 0 ? 0 : seq,
     );
-    final light = lux != null ? LightReading(timestamp: timestamp, lux: lux) : null;
+    final light = lux != null
+        ? LightReading(timestamp: timestamp, lux: lux)
+        : null;
 
     return ParsedPacketResult.valid(
       SensorPacket(
@@ -215,10 +230,14 @@ class SensorPacketParser {
   }
 
   static int? _toInt(String? s) => s == null ? null : int.tryParse(s.trim());
-  static double? _toDouble(String? s) => s == null ? null : double.tryParse(s.trim());
+  static double? _toDouble(String? s) =>
+      s == null ? null : double.tryParse(s.trim());
 }
 
-SignalQualityStatus assessSignalQuality(List<EogSample> samples, {int droppedPackets = 0}) {
+SignalQualityStatus assessSignalQuality(
+  List<EogSample> samples, {
+  int droppedPackets = 0,
+}) {
   if (samples.length < 10) return SignalQualityStatus.unusable;
   final values = samples.map((s) => s.normalizedValue).toList();
   final mean = values.reduce((a, b) => a + b) / values.length;

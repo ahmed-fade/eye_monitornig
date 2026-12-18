@@ -41,7 +41,9 @@ void main() {
       final start = DateTime.utc(2026, 11, 13, 10, 0, 0);
       final expected = 128 * 10;
       for (var i = 0; i < expected + 50; i++) {
-        buffer.addPacket(packet(i, start.add(Duration(milliseconds: i * 8)), lux: 250));
+        buffer.addPacket(
+          packet(i, start.add(Duration(milliseconds: i * 8)), lux: 250),
+        );
       }
 
       final window = repo.buildWindowFromBuffer(buffer);
@@ -49,7 +51,10 @@ void main() {
       expect(window!.samples.length, expected);
       expect(window.sampleRateHz, 128);
       expect(window.windowDurationSeconds, closeTo(10.0, 1e-6));
-      expect(window.windowStart, buffer.samples[buffer.samples.length - expected].timestamp);
+      expect(
+        window.windowStart,
+        buffer.samples[buffer.samples.length - expected].timestamp,
+      );
       expect(window.ambientLightLux, 250);
     });
   });

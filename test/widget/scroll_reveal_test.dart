@@ -4,17 +4,15 @@ import 'package:eye_monitoring/shared/widgets/scroll_reveal.dart';
 
 void main() {
   group('RevealOnScroll', () {
-    testWidgets('renders child without animation when reduced motion is on',
-        (tester) async {
+    testWidgets('renders child without animation when reduced motion is on', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: MediaQuery(
             data: MediaQueryData(disableAnimations: true),
             child: Scaffold(
-              body: RevealOnScroll(
-                index: 0,
-                child: Text('Visible'),
-              ),
+              body: RevealOnScroll(index: 0, child: Text('Visible')),
             ),
           ),
         ),
@@ -29,10 +27,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: RevealOnScroll(
-              index: 0,
-              child: Text('Animated'),
-            ),
+            body: RevealOnScroll(index: 0, child: Text('Animated')),
           ),
         ),
       );

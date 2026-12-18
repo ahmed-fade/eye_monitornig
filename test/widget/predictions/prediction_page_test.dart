@@ -33,7 +33,9 @@ class _FakeBleService implements BleService {
   @override
   bool get isScanning => false;
   @override
-  Future<void> startScan({Duration timeout = const Duration(seconds: 10)}) async {}
+  Future<void> startScan({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {}
   @override
   Future<void> stopScan() async {}
   @override
@@ -54,7 +56,9 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 void main() {
-  testWidgets('PredictionPage shows analyze card and empty state', (tester) async {
+  testWidgets('PredictionPage shows analyze card and empty state', (
+    tester,
+  ) async {
     final service = _FakeBleService();
     await tester.pumpWidget(
       MultiProvider(
@@ -62,11 +66,14 @@ void main() {
           Provider<BleService>.value(value: service),
           Provider<AuthRepository>(create: (_) => _FakeAuthRepository()),
           ChangeNotifierProvider(
-              create: (context) => AuthProvider(context.read<AuthRepository>())),
+            create: (context) => AuthProvider(context.read<AuthRepository>()),
+          ),
           ChangeNotifierProvider(create: (_) => BleProvider(service)),
           ChangeNotifierProvider(create: (_) => MonitoringProvider(service)),
           Provider<PredictionRepository>(create: (_) => PredictionRepository()),
-          Provider<SessionRepositoryBase>(create: (_) => InMemorySessionRepository()),
+          Provider<SessionRepositoryBase>(
+            create: (_) => InMemorySessionRepository(),
+          ),
           ChangeNotifierProvider(
             create: (context) => SessionProvider(
               repository: context.read<SessionRepositoryBase>(),

@@ -7,9 +7,7 @@ void main() {
     testWidgets('renders hint and search icon', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: AppSearchBar(hintText: 'Find sessions'),
-          ),
+          home: Scaffold(body: AppSearchBar(hintText: 'Find sessions')),
         ),
       );
 

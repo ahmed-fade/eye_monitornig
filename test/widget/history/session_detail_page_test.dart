@@ -24,16 +24,18 @@ class _SignedInAuthProvider extends AuthProvider {
   _SignedInAuthProvider(super.repo);
   @override
   UserModel? get user => UserModel(
-        uid: 'u1',
-        email: 'a@b.com',
-        displayName: 'Test',
-        createdAt: DateTime.utc(2026, 1, 1),
-        profileCompleted: true,
-      );
+    uid: 'u1',
+    email: 'a@b.com',
+    displayName: 'Test',
+    createdAt: DateTime.utc(2026, 1, 1),
+    profileCompleted: true,
+  );
 }
 
 void main() {
-  testWidgets('shows session details and empty prediction summary', (tester) async {
+  testWidgets('shows session details and empty prediction summary', (
+    tester,
+  ) async {
     final repo = InMemorySessionRepository();
     final session = MonitoringSession(
       id: 's1',
@@ -50,7 +52,8 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthProvider>.value(
-              value: _SignedInAuthProvider(_FakeAuthRepository())),
+            value: _SignedInAuthProvider(_FakeAuthRepository()),
+          ),
           Provider<SessionRepositoryBase>.value(value: repo),
         ],
         child: const MaterialApp(home: SessionDetailPage(sessionId: 's1')),
@@ -64,7 +67,9 @@ void main() {
     expect(find.textContaining('No predictions recorded'), findsOneWidget);
   });
 
-  testWidgets('shows prediction summary and trend/list with data', (tester) async {
+  testWidgets('shows prediction summary and trend/list with data', (
+    tester,
+  ) async {
     final repo = InMemorySessionRepository();
     final session = MonitoringSession(
       id: 's2',
@@ -111,7 +116,8 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthProvider>.value(
-              value: _SignedInAuthProvider(_FakeAuthRepository())),
+            value: _SignedInAuthProvider(_FakeAuthRepository()),
+          ),
           Provider<SessionRepositoryBase>.value(value: repo),
         ],
         child: const MaterialApp(home: SessionDetailPage(sessionId: 's2')),
@@ -124,7 +130,11 @@ void main() {
     expect(find.text('Confidence trend'), findsOneWidget);
     expect(find.textContaining('Total predictions'), findsOneWidget);
     final scrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(find.text('Predictions'), 300, scrollable: scrollable);
+    await tester.scrollUntilVisible(
+      find.text('Predictions'),
+      300,
+      scrollable: scrollable,
+    );
     expect(find.text('Predictions'), findsOneWidget);
   });
 }

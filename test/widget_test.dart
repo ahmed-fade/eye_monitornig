@@ -6,29 +6,21 @@ void main() {
     testWidgets('App should have MaterialApp', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: Text('Eye Monitoring'),
-            ),
-          ),
+          home: Scaffold(body: Center(child: Text('Eye Monitoring'))),
         ),
       );
 
       expect(find.text('Eye Monitoring'), findsOneWidget);
     });
 
-    testWidgets('Auth page should have email and password fields',
-        (WidgetTester tester) async {
+    testWidgets('Auth page should have email and password fields', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: Column(
-                children: [
-                  Text('Email'),
-                  Text('Password'),
-                ],
-              ),
+              child: Column(children: [Text('Email'), Text('Password')]),
             ),
           ),
         ),

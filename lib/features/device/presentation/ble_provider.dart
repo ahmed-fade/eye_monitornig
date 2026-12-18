@@ -27,11 +27,14 @@ class BleProvider extends ChangeNotifier {
   List<BleDevice> get devices => _devices;
   BleDeviceConnectionState get connectionState => _connectionState;
   String? get errorMessage => _errorMessage;
-  BleDevice? get connectedDevice => _connectedDevice ?? _service.connectedDevice;
+  BleDevice? get connectedDevice =>
+      _connectedDevice ?? _service.connectedDevice;
   bool get isScanning => _isScanning || _service.isScanning;
 
-  bool get isConnected => _connectionState == BleDeviceConnectionState.connected;
-  bool get isConnecting => _connectionState == BleDeviceConnectionState.connecting;
+  bool get isConnected =>
+      _connectionState == BleDeviceConnectionState.connected;
+  bool get isConnecting =>
+      _connectionState == BleDeviceConnectionState.connecting;
   bool get isBusy =>
       isScanning ||
       _connectionState == BleDeviceConnectionState.connecting ||
@@ -71,7 +74,8 @@ class BleProvider extends ChangeNotifier {
       AppLogger.warning('BLE scan failed', tag: 'BLE', data: e.message);
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to start scan. Check Bluetooth permissions and try again.';
+      _errorMessage =
+          'Failed to start scan. Check Bluetooth permissions and try again.';
       _isScanning = false;
       AppLogger.error('BLE scan unexpected error', tag: 'BLE', error: e);
       notifyListeners();
@@ -94,11 +98,16 @@ class BleProvider extends ChangeNotifier {
       return _connectionState == BleDeviceConnectionState.connected;
     } on BleServiceException catch (e) {
       _errorMessage = e.message;
-      AppLogger.warning('BLE connect failed', tag: 'BLE', data: {'device': device.id, 'error': e.message});
+      AppLogger.warning(
+        'BLE connect failed',
+        tag: 'BLE',
+        data: {'device': device.id, 'error': e.message},
+      );
       notifyListeners();
       return false;
     } catch (e) {
-      _errorMessage = 'Failed to connect to device. Ensure it is powered on and in range.';
+      _errorMessage =
+          'Failed to connect to device. Ensure it is powered on and in range.';
       AppLogger.error('BLE connect unexpected error', tag: 'BLE', error: e);
       notifyListeners();
       return false;
@@ -122,7 +131,8 @@ class BleProvider extends ChangeNotifier {
   Future<void> reconnect() async {
     final device = _connectedDevice;
     if (device == null) {
-      _errorMessage = 'No device to reconnect to. Please scan and select a device.';
+      _errorMessage =
+          'No device to reconnect to. Please scan and select a device.';
       notifyListeners();
       return;
     }

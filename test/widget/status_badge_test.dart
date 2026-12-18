@@ -7,11 +7,7 @@ void main() {
     testWidgets('should display label text', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: StatusBadge(
-              label: 'Connected',
-            ),
-          ),
+          home: Scaffold(body: StatusBadge(label: 'Connected')),
         ),
       );
 
@@ -21,11 +17,7 @@ void main() {
     testWidgets('should display dot by default', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: StatusBadge(
-              label: 'Status',
-            ),
-          ),
+          home: Scaffold(body: StatusBadge(label: 'Status')),
         ),
       );
 
@@ -35,12 +27,7 @@ void main() {
     testWidgets('should not display dot when showDot is false', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: StatusBadge(
-              label: 'Status',
-              showDot: false,
-            ),
-          ),
+          home: Scaffold(body: StatusBadge(label: 'Status', showDot: false)),
         ),
       );
 
@@ -51,10 +38,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: StatusBadge(
-              label: 'Bluetooth',
-              icon: Icons.bluetooth,
-            ),
+            body: StatusBadge(label: 'Bluetooth', icon: Icons.bluetooth),
           ),
         ),
       );
@@ -66,10 +50,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: StatusBadge(
-              label: 'Success',
-              type: StatusType.success,
-            ),
+            body: StatusBadge(label: 'Success', type: StatusType.success),
           ),
         ),
       );
@@ -81,10 +62,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: StatusBadge(
-              label: 'Warning',
-              type: StatusType.warning,
-            ),
+            body: StatusBadge(label: 'Warning', type: StatusType.warning),
           ),
         ),
       );
@@ -96,10 +74,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: StatusBadge(
-              label: 'Error',
-              type: StatusType.error,
-            ),
+            body: StatusBadge(label: 'Error', type: StatusType.error),
           ),
         ),
       );
@@ -111,10 +86,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: StatusBadge(
-              label: 'Info',
-              type: StatusType.info,
-            ),
+            body: StatusBadge(label: 'Info', type: StatusType.info),
           ),
         ),
       );
@@ -126,10 +98,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: StatusBadge(
-              label: 'Connected',
-              type: StatusType.connected,
-            ),
+            body: StatusBadge(label: 'Connected', type: StatusType.connected),
           ),
         ),
       );

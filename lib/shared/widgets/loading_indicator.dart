@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 
 class LoadingIndicator extends StatelessWidget {
@@ -6,12 +7,7 @@ class LoadingIndicator extends StatelessWidget {
   final Color? color;
   final double size;
 
-  const LoadingIndicator({
-    super.key,
-    this.message,
-    this.color,
-    this.size = 40,
-  });
+  const LoadingIndicator({super.key, this.message, this.color, this.size = 40});
 
   @override
   Widget build(BuildContext context) {
@@ -34,8 +30,8 @@ class LoadingIndicator extends StatelessWidget {
             Text(
               message!,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -48,19 +44,11 @@ class LoadingIndicator extends StatelessWidget {
 class FullScreenLoading extends StatelessWidget {
   final String? message;
 
-  const FullScreenLoading({
-    super.key,
-    this.message,
-  });
+  const FullScreenLoading({super.key, this.message});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: LoadingIndicator(
-        message: message,
-        size: 60,
-      ),
-    );
+    return Scaffold(body: LoadingIndicator(message: message, size: 60));
   }
 }
 
@@ -68,11 +56,7 @@ class InlineLoading extends StatelessWidget {
   final String? message;
   final Color? color;
 
-  const InlineLoading({
-    super.key,
-    this.message,
-    this.color,
-  });
+  const InlineLoading({super.key, this.message, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -94,8 +78,8 @@ class InlineLoading extends StatelessWidget {
           Text(
             message!,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ],

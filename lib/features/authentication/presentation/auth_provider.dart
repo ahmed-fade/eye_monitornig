@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../data/auth_repository.dart';
 import '../domain/user_model.dart';
 
@@ -33,7 +34,8 @@ class AuthProvider extends ChangeNotifier {
       _status == AuthStatus.authenticated ||
       (_authRepository.currentUser?.emailVerified ?? false);
   bool get isProfileComplete => _user?.profileCompleted ?? false;
-  String? get pendingEmail => _authRepository.currentUser?.email ?? _user?.email;
+  String? get pendingEmail =>
+      _authRepository.currentUser?.email ?? _user?.email;
 
   Stream<User?> get authStateChanges => _authRepository.authStateChanges;
 
@@ -94,14 +96,18 @@ class AuthProvider extends ChangeNotifier {
       }
 
       _user = resolvedProfile;
-      _status = verified ? AuthStatus.authenticated : AuthStatus.emailNotVerified;
+      _status = verified
+          ? AuthStatus.authenticated
+          : AuthStatus.emailNotVerified;
       _setLoading(false);
     } catch (e) {
       if (_user == null) {
         _user = _authUserFallback(uid: uid);
       }
       final isVerified = _authRepository.currentUser?.emailVerified ?? false;
-      _status = isVerified ? AuthStatus.authenticated : AuthStatus.emailNotVerified;
+      _status = isVerified
+          ? AuthStatus.authenticated
+          : AuthStatus.emailNotVerified;
       _setLoading(false);
     }
   }
@@ -139,10 +145,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     _authActionInProgress = true;
     try {
       _setLoading(true);
@@ -155,9 +158,13 @@ class AuthProvider extends ChangeNotifier {
 
       final verified = await _authRepository.reloadEmailVerified();
       _user = userModel;
-      _status = verified ? AuthStatus.authenticated : AuthStatus.emailNotVerified;
+      _status = verified
+          ? AuthStatus.authenticated
+          : AuthStatus.emailNotVerified;
       if (!verified) {
-        _setError('Please verify your email address. We sent a link to ${userModel.email}.');
+        _setError(
+          'Please verify your email address. We sent a link to ${userModel.email}.',
+        );
       }
       _setLoading(false);
       return verified;
@@ -282,10 +289,14 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> refreshEmailVerification() async {
+  /// Re-checks whether the email is verified. When [silent] is true (the
+  /// background poll) no loading spinner or error is shown unless verified.
+  Future<bool> refreshEmailVerification({bool silent = false}) async {
     try {
-      _setLoading(true);
-      _clearError();
+      if (!silent) {
+        _setLoading(true);
+        _clearError();
+      }
       final verified = await _authRepository.reloadEmailVerified();
       if (verified) {
         final uid = _authRepository.currentUser?.uid;
@@ -297,16 +308,22 @@ class AuthProvider extends ChangeNotifier {
         _setLoading(false);
         return true;
       }
-      _setError('Email not verified yet. Check your inbox and spam folder.');
-      _setLoading(false);
+      if (!silent) {
+        _setError('Email not verified yet. Check your inbox and spam folder.');
+        _setLoading(false);
+      }
       return false;
     } on AuthException catch (e) {
-      _setError(e.message);
-      _setLoading(false);
+      if (!silent) {
+        _setError(e.message);
+        _setLoading(false);
+      }
       return false;
     } catch (_) {
-      _setError('Could not check verification status. Please try again.');
-      _setLoading(false);
+      if (!silent) {
+        _setError('Could not check verification status. Please try again.');
+        _setLoading(false);
+      }
       return false;
     }
   }

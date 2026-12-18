@@ -27,7 +27,8 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   bool get isProfileComplete => _user?.profileCompleted ?? false;
 
   @override
-  AuthStatus get status => _user != null ? AuthStatus.authenticated : AuthStatus.unauthenticated;
+  AuthStatus get status =>
+      _user != null ? AuthStatus.authenticated : AuthStatus.unauthenticated;
 
   @override
   Future<bool> logout() async => true;
@@ -62,7 +63,9 @@ void main() {
     );
   }
 
-  testWidgets('Settings page shows account, sections and app version', (tester) async {
+  testWidgets('Settings page shows account, sections and app version', (
+    tester,
+  ) async {
     await tester.pumpWidget(wrap(const SettingsPage()));
     await tester.pumpAndSettle();
 

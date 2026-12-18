@@ -28,7 +28,10 @@ void main() {
       expect(provider.currentSession!.deviceId, 'dev-1');
       expect(provider.currentSession!.status, SessionStatus.active);
 
-      final stored = repository.getSessionSync('u1', provider.currentSession!.id);
+      final stored = repository.getSessionSync(
+        'u1',
+        provider.currentSession!.id,
+      );
       expect(stored, isNotNull);
       expect(stored!.isActive, isTrue);
     });

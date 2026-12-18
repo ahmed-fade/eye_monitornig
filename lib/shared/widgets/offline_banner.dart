@@ -32,13 +32,18 @@ class OfflineBanner extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.wifi_off, size: 18, color: AppColors.warningText),
+                              const Icon(
+                                Icons.wifi_off,
+                                size: 18,
+                                color: AppColors.warningText,
+                              ),
                               const SizedBox(width: AppSpacing.sm),
                               Expanded(
                                 child: Text(
                                   'You are offline. Some features may be unavailable.',
-                                  style: AppTypography.caption(color: AppColors.warningText)
-                                      .copyWith(fontWeight: FontWeight.w600),
+                                  style: AppTypography.caption(
+                                    color: AppColors.warningText,
+                                  ).copyWith(fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ],

@@ -26,7 +26,11 @@ SensorPacket _packet({
 void main() {
   group('SignalBuffer', () {
     test('adds valid packets and tracks latest readings', () {
-      final buffer = SignalBuffer(sampleRateHz: 128, windowSeconds: 10, displaySamples: 5);
+      final buffer = SignalBuffer(
+        sampleRateHz: 128,
+        windowSeconds: 10,
+        displaySamples: 5,
+      );
       expect(buffer.hasData, isFalse);
 
       buffer.addPacket(_packet(seq: 0, normalized: 0.4, lux: 100, battery: 90));
@@ -75,7 +79,12 @@ void main() {
 
     test('reports missing data when stale', () {
       final buffer = SignalBuffer();
-      buffer.addPacket(_packet(seq: 0, ts: DateTime.now().subtract(const Duration(seconds: 5))));
+      buffer.addPacket(
+        _packet(
+          seq: 0,
+          ts: DateTime.now().subtract(const Duration(seconds: 5)),
+        ),
+      );
       expect(buffer.isMissingData, isTrue);
       expect(buffer.isReceiving, isFalse);
     });

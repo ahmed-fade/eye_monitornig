@@ -72,7 +72,10 @@ void main() {
 
     test('status parsing', () {
       expect(SessionStatusX.fromValue('completed'), SessionStatus.completed);
-      expect(SessionStatusX.fromValue('interrupted'), SessionStatus.interrupted);
+      expect(
+        SessionStatusX.fromValue('interrupted'),
+        SessionStatus.interrupted,
+      );
       expect(SessionStatusX.fromValue('active'), SessionStatus.active);
       expect(SessionStatusX.fromValue(null), SessionStatus.active);
       expect(SessionStatusX.fromValue('unknown'), SessionStatus.active);

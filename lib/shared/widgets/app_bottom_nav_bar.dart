@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -63,7 +64,8 @@ class AppBottomNavBar extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final activeWidth = constraints.maxWidth -
+              final activeWidth =
+                  constraints.maxWidth -
                   (_inactiveWidth * (destinations.length - 1)) -
                   (AppSpacing.xs * 2);
               final showLabel = activeWidth >= _minActiveLabelWidth;
@@ -164,10 +166,7 @@ class _InactiveDestination extends StatelessWidget {
   final AppNavDestination destination;
   final VoidCallback onTap;
 
-  const _InactiveDestination({
-    required this.destination,
-    required this.onTap,
-  });
+  const _InactiveDestination({required this.destination, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -186,11 +185,7 @@ class _InactiveDestination extends StatelessWidget {
             splashColor: Colors.white.withValues(alpha: 0.12),
             focusColor: Colors.white.withValues(alpha: 0.12),
             child: Center(
-              child: Icon(
-                destination.icon,
-                size: 24,
-                color: AppColors.grey400,
-              ),
+              child: Icon(destination.icon, size: 24, color: AppColors.grey400),
             ),
           ),
         ),

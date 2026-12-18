@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
-enum ErrorType {
-  error,
-  warning,
-  info,
-  connection,
-  authentication,
-  validation,
-}
+enum ErrorType { error, warning, info, connection, authentication, validation }
 
 class ErrorMessage extends StatelessWidget {
   final String message;
@@ -44,19 +38,15 @@ class ErrorMessage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                displayIcon,
-                color: colors.iconColor,
-                size: 24,
-              ),
+              Icon(displayIcon, color: colors.iconColor, size: 24),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   message,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colors.textColor,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    color: colors.textColor,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -177,11 +167,7 @@ class FullScreenError extends StatelessWidget {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: ErrorMessage(
-            message: message,
-            type: type,
-            onRetry: onRetry,
-          ),
+          child: ErrorMessage(message: message, type: type, onRetry: onRetry),
         ),
       ),
     );

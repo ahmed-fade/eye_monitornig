@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import '../../core/config/app_config.dart';
 
 /// Fades and slides a child into place the first time it becomes visible.
@@ -75,8 +76,10 @@ class _RevealOnScrollState extends State<RevealOnScroll> {
     final triggerLine = mediaQuery.size.height * 0.85;
 
     if (top <= triggerLine) {
-      final staggerIndex =
-          widget.index.clamp(0, AppConfig.maxStaggeredItems - 1);
+      final staggerIndex = widget.index.clamp(
+        0,
+        AppConfig.maxStaggeredItems - 1,
+      );
       final delay = widget.stagger * staggerIndex;
 
       if (delay == Duration.zero) {
@@ -147,11 +150,7 @@ class RevealGroup extends StatelessWidget {
       children: [
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0 && spacing > 0) SizedBox(height: spacing),
-          RevealOnScroll(
-            index: i,
-            stagger: stagger,
-            child: children[i],
-          ),
+          RevealOnScroll(index: i, stagger: stagger, child: children[i]),
         ],
       ],
     );

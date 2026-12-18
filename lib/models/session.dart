@@ -27,6 +27,10 @@ class MonitoringSession {
   final SessionStatus status;
   final int predictionCount;
 
+  /// When the last prediction was saved (`lastPredictionAt`). Doubles as a
+  /// heartbeat: a session still "active" with an old value was cut off.
+  final DateTime? lastActivityAt;
+
   const MonitoringSession({
     required this.id,
     required this.deviceId,
@@ -35,6 +39,7 @@ class MonitoringSession {
     required this.durationSeconds,
     required this.status,
     this.predictionCount = 0,
+    this.lastActivityAt,
   });
 
   bool get isActive => status == SessionStatus.active;
@@ -47,6 +52,7 @@ class MonitoringSession {
     int? durationSeconds,
     SessionStatus? status,
     int? predictionCount,
+    DateTime? lastActivityAt,
   }) {
     return MonitoringSession(
       id: id ?? this.id,
@@ -56,6 +62,7 @@ class MonitoringSession {
       durationSeconds: durationSeconds ?? this.durationSeconds,
       status: status ?? this.status,
       predictionCount: predictionCount ?? this.predictionCount,
+      lastActivityAt: lastActivityAt ?? this.lastActivityAt,
     );
   }
 
@@ -84,6 +91,9 @@ class MonitoringSession {
       durationSeconds: (data['duration'] as num?)?.toInt() ?? 0,
       status: SessionStatusX.fromValue(data['status'] as String?),
       predictionCount: (data['predictionCount'] as num?)?.toInt() ?? 0,
+      lastActivityAt: data['lastPredictionAt'] is Timestamp
+          ? (data['lastPredictionAt'] as Timestamp).toDate()
+          : null,
     );
   }
 

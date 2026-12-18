@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../shared/widgets/animated_waveform_background.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
+import '../../../shared/widgets/welcome_reveal.dart';
 import 'auth_provider.dart';
 
 class AuthPage extends StatefulWidget {
@@ -86,7 +88,10 @@ class _AuthPageState extends State<AuthPage> {
 
     if (!success) return;
 
-    showAppSnackBar('Account created. Please verify your email.', isSuccess: true);
+    showAppSnackBar(
+      'Account created. Please verify your email.',
+      isSuccess: true,
+    );
     if (mounted) _clearForm();
   }
 
@@ -203,7 +208,9 @@ class _AuthPageState extends State<AuthPage> {
                             ? theme.colorScheme.surfaceContainerLow
                             : AppColors.primary0,
                       ),
-                      const Positioned.fill(child: AnimatedWaveformBackground()),
+                      const Positioned.fill(
+                        child: AnimatedWaveformBackground(),
+                      ),
                       Center(
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.all(AppSpacing.xxxxxl),
@@ -216,7 +223,8 @@ class _AuthPageState extends State<AuthPage> {
                                   size: 96,
                                   animate: true,
                                   onComplete: () {
-                                    if (mounted) setState(() => _showHeroText = true);
+                                    if (mounted)
+                                      setState(() => _showHeroText = true);
                                   },
                                 ),
                                 const SizedBox(height: AppSpacing.xxl),
@@ -234,7 +242,8 @@ class _AuthPageState extends State<AuthPage> {
                                       'Track eye activity with confidence.',
                                       textAlign: TextAlign.center,
                                       style: AppTypography.bodyLarge(
-                                        color: theme.colorScheme.onSurfaceVariant,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                   ),
@@ -259,10 +268,7 @@ class _AuthPageState extends State<AuthPage> {
   Widget _buildHeader(ThemeData theme) {
     return Column(
       children: [
-        const Hero(
-          tag: 'app-logo',
-          child: AppLogo.mark(size: 72),
-        ),
+        const WelcomeReveal(fontSize: 44, animate: true),
         const SizedBox(height: AppSpacing.lg),
         Text(
           'Eye Monitoring',
@@ -274,20 +280,17 @@ class _AuthPageState extends State<AuthPage> {
           _showForgotPassword
               ? 'Reset your password'
               : _isLogin
-                  ? 'Welcome back! Please log in.'
-                  : 'Create your account.',
+              ? 'Welcome back! Please log in.'
+              : 'Create your account.',
           textAlign: TextAlign.center,
-          style: AppTypography.body(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: AppTypography.body(color: theme.colorScheme.onSurfaceVariant),
         ),
       ],
     );
   }
 
   Widget _buildErrorBanner(String message) {
-    final isExistingAccount =
-        message.toLowerCase().contains('already exists');
+    final isExistingAccount = message.toLowerCase().contains('already exists');
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -391,15 +394,21 @@ class _AuthPageState extends State<AuthPage> {
         TextFormField(
           controller: _passwordController,
           obscureText: _obscurePassword,
-          textInputAction:
-              _isLogin ? TextInputAction.done : TextInputAction.next,
+          textInputAction: _isLogin
+              ? TextInputAction.done
+              : TextInputAction.next,
           decoration: InputDecoration(
             labelText: 'Password',
             hintText: 'At least 6 characters',
             prefixIcon: const Icon(Icons.lock_outline),
             suffixIcon: IconButton(
-              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-              icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
               tooltip: _obscurePassword ? 'Show password' : 'Hide password',
             ),
           ),
@@ -426,9 +435,17 @@ class _AuthPageState extends State<AuthPage> {
               hintText: 'Re-enter your password',
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
-                icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
+                onPressed: () => setState(
+                  () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                ),
+                icon: Icon(
+                  _obscureConfirmPassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                tooltip: _obscureConfirmPassword
+                    ? 'Show password'
+                    : 'Hide password',
               ),
             ),
             validator: (value) {
@@ -448,7 +465,9 @@ class _AuthPageState extends State<AuthPage> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: authProvider.isLoading ? null : _showForgotPasswordForm,
+              onPressed: authProvider.isLoading
+                  ? null
+                  : _showForgotPasswordForm,
               child: const Text('Forgot Password?'),
             ),
           ),

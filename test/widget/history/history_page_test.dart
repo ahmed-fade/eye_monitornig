@@ -23,12 +23,12 @@ class _SignedInAuthProvider extends AuthProvider {
   _SignedInAuthProvider(super.repo);
   @override
   UserModel? get user => UserModel(
-        uid: 'u1',
-        email: 'a@b.com',
-        displayName: 'Test',
-        createdAt: DateTime.utc(2026, 1, 1),
-        profileCompleted: true,
-      );
+    uid: 'u1',
+    email: 'a@b.com',
+    displayName: 'Test',
+    createdAt: DateTime.utc(2026, 1, 1),
+    profileCompleted: true,
+  );
 }
 
 class _SignedOutAuthProvider extends AuthProvider {
@@ -38,14 +38,14 @@ class _SignedOutAuthProvider extends AuthProvider {
 }
 
 MonitoringSession _session(String id, DateTime startedAt) => MonitoringSession(
-      id: id,
-      deviceId: 'device-1',
-      startedAt: startedAt,
-      endedAt: startedAt.add(const Duration(minutes: 5)),
-      durationSeconds: 300,
-      status: SessionStatus.completed,
-      predictionCount: 2,
-    );
+  id: id,
+  deviceId: 'device-1',
+  startedAt: startedAt,
+  endedAt: startedAt.add(const Duration(minutes: 5)),
+  durationSeconds: 300,
+  status: SessionStatus.completed,
+  predictionCount: 2,
+);
 
 void main() {
   Widget wrap({
@@ -62,19 +62,23 @@ void main() {
   }
 
   testWidgets('shows sign-in message when unauthenticated', (tester) async {
-    await tester.pumpWidget(wrap(
-      auth: _SignedOutAuthProvider(_FakeAuthRepository()),
-      repo: InMemorySessionRepository(),
-    ));
+    await tester.pumpWidget(
+      wrap(
+        auth: _SignedOutAuthProvider(_FakeAuthRepository()),
+        repo: InMemorySessionRepository(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Sign in to view history.'), findsOneWidget);
   });
 
   testWidgets('shows empty state when no sessions', (tester) async {
-    await tester.pumpWidget(wrap(
-      auth: _SignedInAuthProvider(_FakeAuthRepository()),
-      repo: InMemorySessionRepository(),
-    ));
+    await tester.pumpWidget(
+      wrap(
+        auth: _SignedInAuthProvider(_FakeAuthRepository()),
+        repo: InMemorySessionRepository(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('No sessions yet'), findsOneWidget);
   });
@@ -83,12 +87,14 @@ void main() {
     final repo = InMemorySessionRepository();
     await repo.saveSession(
       uid: 'u1',
-      session: _session('s1', DateTime.now().subtract(const Duration(hours: 1))),
+      session: _session(
+        's1',
+        DateTime.now().subtract(const Duration(hours: 1)),
+      ),
     );
-    await tester.pumpWidget(wrap(
-      auth: _SignedInAuthProvider(_FakeAuthRepository()),
-      repo: repo,
-    ));
+    await tester.pumpWidget(
+      wrap(auth: _SignedInAuthProvider(_FakeAuthRepository()), repo: repo),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Session History'), findsOneWidget);
     expect(find.textContaining('predictions'), findsOneWidget);

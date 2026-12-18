@@ -17,7 +17,9 @@ void main() {
     });
 
     test('parses key-value packet', () {
-      final result = SensorPacketParser.parseString('ts=100,adc=4095,seq=2,lux=55,bat=80');
+      final result = SensorPacketParser.parseString(
+        'ts=100,adc=4095,seq=2,lux=55,bat=80',
+      );
       expect(result.isValid, isTrue);
       expect(result.packet!.eogSample.normalizedValue, closeTo(1.0, 0.001));
       expect(result.packet!.lightReading!.lux, 55);

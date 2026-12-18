@@ -14,7 +14,7 @@ class MonitoringProvider extends ChangeNotifier {
   final SignalBuffer buffer;
 
   MonitoringProvider(this._bleService, {SignalBuffer? buffer})
-      : buffer = buffer ?? SignalBuffer() {
+    : buffer = buffer ?? SignalBuffer() {
     _init();
   }
 
@@ -31,7 +31,8 @@ class MonitoringProvider extends ChangeNotifier {
 
   BleDeviceConnectionState get connectionState => _connectionState;
   String? get errorMessage => _errorMessage;
-  bool get isConnected => _connectionState == BleDeviceConnectionState.connected;
+  bool get isConnected =>
+      _connectionState == BleDeviceConnectionState.connected;
   bool get streamActive => _streamActive && isConnected;
 
   LightReading? get latestLight => buffer.latestLight;
@@ -48,7 +49,8 @@ class MonitoringProvider extends ChangeNotifier {
 
   void _init() {
     _stateSub = _bleService.connectionState.listen((state) {
-      final wasConnected = _connectionState == BleDeviceConnectionState.connected;
+      final wasConnected =
+          _connectionState == BleDeviceConnectionState.connected;
       _connectionState = state;
       if (state == BleDeviceConnectionState.connected && !wasConnected) {
         _startListening();
@@ -84,8 +86,12 @@ class MonitoringProvider extends ChangeNotifier {
       },
       onDone: () {
         if (_connectionState == BleDeviceConnectionState.connected) {
-          AppLogger.warning('Sensor stream ended while connected', tag: 'MONITOR');
-          _errorMessage = 'Sensor stream ended unexpectedly. Try reconnecting the device.';
+          AppLogger.warning(
+            'Sensor stream ended while connected',
+            tag: 'MONITOR',
+          );
+          _errorMessage =
+              'Sensor stream ended unexpectedly. Try reconnecting the device.';
           notifyListeners();
         }
       },

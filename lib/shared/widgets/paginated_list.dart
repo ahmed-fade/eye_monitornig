@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import 'scroll_reveal.dart';
 import 'skeleton.dart';

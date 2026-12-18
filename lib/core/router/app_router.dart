@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../features/authentication/presentation/auth_provider.dart';
 import '../../features/authentication/presentation/auth_page.dart';
 import '../../features/authentication/presentation/profile_setup_page.dart';
@@ -100,7 +101,11 @@ class AppRouter {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: AppColors.errorText),
+            const Icon(
+              Icons.error_outline,
+              size: 64,
+              color: AppColors.errorText,
+            ),
             const SizedBox(height: 16),
             Text(
               'Page not found',
@@ -162,9 +167,7 @@ class AppRouter {
       }
 
       if (isOnLogin || isOnVerifyEmail || isOnOnboarding) {
-        return AppConfig.eogServerBaseUrl.isNotEmpty
-            ? AppRoutes.serverDashboard
-            : AppRoutes.dashboard;
+        return AppRoutes.dashboard;
       }
 
       return null;
@@ -179,20 +182,61 @@ class MainNavigationShell extends StatelessWidget {
 
   const MainNavigationShell({super.key, required this.child});
 
-  List<AppNavDestination> get _destinations => AppConfig.eogServerBaseUrl.isNotEmpty
+  List<AppNavDestination> get _destinations =>
+      AppConfig.eogServerBaseUrl.isNotEmpty
       ? const [
-          AppNavDestination(icon: Icons.dashboard_outlined, selectedIcon: Icons.dashboard, label: 'Home'),
-          AppNavDestination(icon: Icons.cloud_outlined, selectedIcon: Icons.cloud, label: 'Server'),
-          AppNavDestination(icon: Icons.history_outlined, selectedIcon: Icons.history, label: 'History'),
-          AppNavDestination(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: 'Settings'),
+          AppNavDestination(
+            icon: Icons.dashboard_outlined,
+            selectedIcon: Icons.dashboard,
+            label: 'Home',
+          ),
+          AppNavDestination(
+            icon: Icons.cloud_outlined,
+            selectedIcon: Icons.cloud,
+            label: 'Server',
+          ),
+          AppNavDestination(
+            icon: Icons.history_outlined,
+            selectedIcon: Icons.history,
+            label: 'History',
+          ),
+          AppNavDestination(
+            icon: Icons.settings_outlined,
+            selectedIcon: Icons.settings,
+            label: 'Settings',
+          ),
         ]
       : const [
-          AppNavDestination(icon: Icons.dashboard_outlined, selectedIcon: Icons.dashboard, label: 'Home'),
-          AppNavDestination(icon: Icons.bluetooth_outlined, selectedIcon: Icons.bluetooth, label: 'Device'),
-          AppNavDestination(icon: Icons.monitor_heart_outlined, selectedIcon: Icons.monitor_heart, label: 'Monitor'),
-          AppNavDestination(icon: Icons.insights_outlined, selectedIcon: Icons.insights, label: 'Results'),
-          AppNavDestination(icon: Icons.history_outlined, selectedIcon: Icons.history, label: 'History'),
-          AppNavDestination(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: 'Settings'),
+          AppNavDestination(
+            icon: Icons.dashboard_outlined,
+            selectedIcon: Icons.dashboard,
+            label: 'Home',
+          ),
+          AppNavDestination(
+            icon: Icons.bluetooth_outlined,
+            selectedIcon: Icons.bluetooth,
+            label: 'Device',
+          ),
+          AppNavDestination(
+            icon: Icons.monitor_heart_outlined,
+            selectedIcon: Icons.monitor_heart,
+            label: 'Monitor',
+          ),
+          AppNavDestination(
+            icon: Icons.insights_outlined,
+            selectedIcon: Icons.insights,
+            label: 'Results',
+          ),
+          AppNavDestination(
+            icon: Icons.history_outlined,
+            selectedIcon: Icons.history,
+            label: 'History',
+          ),
+          AppNavDestination(
+            icon: Icons.settings_outlined,
+            selectedIcon: Icons.settings,
+            label: 'Settings',
+          ),
         ];
 
   @override
@@ -242,7 +286,9 @@ class MainNavigationShell extends StatelessWidget {
 
     if (location == AppRoutes.dashboard) return 0;
     if (AppConfig.eogServerBaseUrl.isNotEmpty) {
-      if (location == AppRoutes.serverDashboard || location == AppRoutes.predictions) return 1;
+      if (location == AppRoutes.serverDashboard ||
+          location == AppRoutes.predictions)
+        return 1;
       if (location.startsWith(AppRoutes.history)) return 2;
       if (location == AppRoutes.settings) return 3;
     } else {
